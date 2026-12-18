@@ -266,6 +266,35 @@ namespace BmwCarDataClient
             return null;
         }
 
+        /// <summary>
+        /// Returns a valid token from the cache, refreshing it if expired.
+        /// Never starts the Device Code flow: returns null if no usable token exists.
+        /// </summary>
+        public async Task<BmwTokenResponse?> GetValidTokenAsync(string clientId, string authEndpoint)
+        {
+            // Serialized: concurrent callers must not refresh twice with the same
+            // refresh_token (the second one may be rejected after rotation).
+            await _tokenLock.WaitAsync();
+            try
+            {
+                var token = LoadCachedToken();
+                if (token == null) return null;
+                if (!token.IsExpired) return token;
+                if (string.IsNullOrEmpty(token.refresh_token)) return null;
+
+                WriteLog("[Info] Cached access token expired. Refreshing before API call...");
+                var refreshed = await RefreshTokenAsync(clientId, authEndpoint, token.refresh_token);
+                if (refreshed != null) SaveToken(refreshed);
+                return refreshed;
+            }
+            finally
+            {
+                _tokenLock.Release();
+            }
+        }
+
+        private readonly SemaphoreSlim _tokenLock = new(1, 1);
+
         private async Task<BmwTokenResponse?> RefreshTokenAsync(string clientId, string authEndpoint, string refreshToken)
         {
             var url = $"{authEndpoint.TrimEnd('/')}/gcdm/oauth/token";

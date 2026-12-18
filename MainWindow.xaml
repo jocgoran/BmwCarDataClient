@@ -3,27 +3,75 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.modernwpf.com/2019"
         xmlns:loc="clr-namespace:BmwCarDataClient.Localization"
+        xmlns:local="clr-namespace:BmwCarDataClient"
         ui:WindowHelper.UseModernWindowStyle="True"
-        Title="BMW Telemetry Client" Height="1050" Width="1000"
+        Title="BMW Telemetry Client" Height="1050" Width="1260"
         WindowStartupLocation="CenterScreen">
 
     <Grid>
         <ui:NavigationView x:Name="MainNavigation" 
-                           PaneDisplayMode="Auto"
+                           PaneDisplayMode="Left"
+                           IsPaneOpen="True"
+                           OpenPaneLength="260"
                            IsBackButtonVisible="Collapsed"
                            ItemInvoked="MainNavigation_ItemInvoked"
                            Loaded="MainNavigation_Loaded">
             
+            <!-- Guided tour: steps top to bottom -->
             <ui:NavigationView.MenuItems>
                 <ui:NavigationViewItem Content="{Binding Source={x:Static loc:TranslationSource.Instance}, Path=[Nav_Account]}" Tag="Account" Icon="Contact" />
-                <ui:NavigationViewItem Content="{Binding Source={x:Static loc:TranslationSource.Instance}, Path=[Nav_Dashboard]}" Tag="Dashboard" Icon="Play" />
                 <ui:NavigationViewItem Content="{Binding Source={x:Static loc:TranslationSource.Instance}, Path=[Nav_VehicleInfo]}" Tag="VehicleInfo" Icon="Document" />
+                <ui:NavigationViewItem Content="{Binding Source={x:Static loc:TranslationSource.Instance}, Path=[Nav_Containers]}" Tag="Containers" Icon="Library" />
+                <ui:NavigationViewItem Content="{Binding Source={x:Static loc:TranslationSource.Instance}, Path=[Nav_Dashboard]}" Tag="Dashboard" Icon="Play" />
             </ui:NavigationView.MenuItems>
 
-            <ui:NavigationView.FooterMenuItems>
-                <!-- Moved Containers to Footer as an Admin/Setup task -->
-                <ui:NavigationViewItem Content="{Binding Source={x:Static loc:TranslationSource.Instance}, Path=[Nav_Containers]}" Tag="Containers" Icon="Library" />
-            </ui:NavigationView.FooterMenuItems>
+            <!-- Daily BMW CarData REST quota (50 calls/day) -->
+            <ui:NavigationView.PaneFooter>
+                <Grid DataContext="{x:Static local:ApiCallCounter.Instance}"
+                      ToolTip="{Binding Source={x:Static loc:TranslationSource.Instance}, Path=[ApiQuota_Tooltip]}"
+                      ToolTipService.ShowDuration="20000">
+
+                    <!-- Expanded pane: title, count, progress bar, remaining -->
+                    <Border Margin="12,8,12,8" Padding="12,10" CornerRadius="6"
+                            Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsPaneOpen, ElementName=MainNavigation}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Source={x:Static loc:TranslationSource.Instance}, Path=[ApiQuota_Title]}"
+                                       FontSize="12" Opacity="0.75" />
+                            <TextBlock Text="{Binding CountText}" FontSize="22" FontWeight="SemiBold"
+                                       Foreground="{Binding StatusColor}" Margin="0,2,0,6" />
+                            <ProgressBar Minimum="0" Maximum="{Binding Limit, Mode=OneWay}" Value="{Binding Count, Mode=OneWay}"
+                                         Height="6" Foreground="{Binding StatusColor}" />
+                            <TextBlock Text="{Binding RemainingText}" FontSize="12" Opacity="0.75" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Collapsed pane: compact badge with the count only -->
+                    <Border Margin="6,8" Height="28" CornerRadius="14" HorizontalAlignment="Left" MinWidth="36"
+                            Background="{Binding StatusColor}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsPaneOpen, ElementName=MainNavigation}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding Count}" Foreground="White" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6,0" />
+                    </Border>
+                </Grid>
+            </ui:NavigationView.PaneFooter>
 
             <Frame x:Name="ContentFrame" NavigationUIVisibility="Hidden" />
             

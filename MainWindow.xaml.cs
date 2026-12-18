@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Linq;
 using System.Windows;
 using ModernWpf.Controls;
 
@@ -11,6 +12,15 @@ namespace BmwCarDataClient
         {
             DataContext = viewModel;
             InitializeComponent();
+
+            // The built-in Settings entry follows the Windows language: use the app language instead.
+            void LabelSettings()
+            {
+                if (MainNavigation.SettingsItem is NavigationViewItem item)
+                    item.Content = BmwCarDataClient.Localization.Loc.T("Nav_Settings");
+            }
+            MainNavigation.Loaded += (_, _) => LabelSettings();
+            BmwCarDataClient.Localization.TranslationSource.Instance.PropertyChanged += (_, _) => LabelSettings();
         }
 
         protected override void OnInitialized(EventArgs e)
@@ -26,19 +36,25 @@ namespace BmwCarDataClient
             if (DataContext is MainViewModel viewModel)
             {
                 viewModel.InitializeServices(oauthService, restService, mqttService);
+
+                // Guided tour: the view model asks for page changes
+                viewModel.NavigateRequested += tag => Dispatcher.Invoke(() => GoToStep(tag));
+                viewModel.LoginCompleted += () => Dispatcher.Invoke(MarkLoginDone);
             }
         }
 
-        private void MainNavigation_Loaded(object sender, RoutedEventArgs e)
+        private async void MainNavigation_Loaded(object sender, RoutedEventArgs e)
         {
-            // Seleziona visivamente il primo elemento nel menu (BMW Account & Auth)
-            if (MainNavigation.MenuItems.Count > 0)
+            // Guided tour: step 1 (login) is skipped when a valid session already exists
+            var startTag = "Account";
+            if (DataContext is MainViewModel viewModel && await viewModel.HasValidSessionAsync())
             {
-                MainNavigation.SelectedItem = MainNavigation.MenuItems[0];
+                MarkLoginDone();
+                startTag = "VehicleInfo";
+                _ = viewModel.OnSessionRestoredAsync();
             }
-            
-            // Forza il caricamento della vista Account all'avvio
-            NavigateToView("Account");
+
+            GoToStep(startTag);
         }
 
         private void MainNavigation_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
@@ -47,12 +63,30 @@ namespace BmwCarDataClient
             {
                 NavigateToView("Settings");
             }
-            else if (args.InvokedItemContainer != null)
+            else if (args.InvokedItemContainer?.Tag is string tag)
             {
-                string tag = args.InvokedItemContainer.Tag?.ToString();
                 NavigateToView(tag);
             }
         }
+
+        /// <summary>Selects the menu step with this tag and shows its page.</summary>
+        private void GoToStep(string tag)
+        {
+            var item = FindMenuItem(tag);
+            if (item != null) MainNavigation.SelectedItem = item;
+            NavigateToView(tag);
+        }
+
+        /// <summary>Step 1 shows a check mark once the user is logged in.</summary>
+        private void MarkLoginDone()
+        {
+            var item = FindMenuItem("Account");
+            if (item != null) item.Icon = new SymbolIcon(Symbol.Accept);
+        }
+
+        private NavigationViewItem? FindMenuItem(string tag) =>
+            MainNavigation.MenuItems.OfType<NavigationViewItem>()
+                .FirstOrDefault(i => (i.Tag as string) == tag);
 
         private void NavigateToView(string viewTag)
         {

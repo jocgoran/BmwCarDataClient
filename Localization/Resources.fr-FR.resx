@@ -45,13 +45,13 @@
     <value>1. Compte BMW &amp; Auth</value>
   </data>
   <data name="Nav_Dashboard" xml:space="preserve">
-    <value>2. Tableau de bord Télémétrie</value>
+    <value>4. Tableau de bord Télémétrie</value>
   </data>
   <data name="Nav_VehicleInfo" xml:space="preserve">
-    <value>3. Fiche Véhicule</value>
+    <value>2. Fiche Véhicule</value>
   </data>
   <data name="Nav_Containers" xml:space="preserve">
-    <value>Admin Conteneurs (Config.)</value>
+    <value>3. Admin Conteneurs (Config.)</value>
   </data>
 
   <!-- ==================== ACCOUNT VIEW ==================== -->
@@ -106,7 +106,7 @@
     <value>Démarrer le flux de données continu (Live)</value>
   </data>
   <data name="Dashboard_StreamingInfo" xml:space="preserve">
-    <value>Récupère l'état initial et reste connecté en permanence via MQTT. Affiche chaque événement du véhicule en temps réel (ex. démarrage, mouvement, ouverture de portière).</value>
+    <value>Données LIVE : reste connecté à BMW et affiche en temps réel chaque valeur envoyée par le véhicule (ex. contact, mouvement, ouverture des portes). Important : le véhicule n'envoie des données que lorsqu'il est utilisé (contact mis ou en roulage) ou quand son état change. Voiture éteinte et garée, il est normal que rien n'arrive. Le streaming ne consomme pas les 50 appels API quotidiens.</value>
   </data>
   <data name="Dashboard_StartStreaming" xml:space="preserve">
     <value>Charger l'état initial &amp; Démarrer le streaming en direct</value>
@@ -133,7 +133,7 @@
     <value>Vos paquets télématiques (à la demande)</value>
   </data>
   <data name="Dashboard_PackagesInfo" xml:space="preserve">
-    <value>Interrogez des fonctions spécifiques à la demande via l'API REST. L'activation télécharge instantanément les données du paquet et consomme vos crédits.</value>
+    <value>Interroger des fonctions spécifiques à la demande via l'API REST. Chaque activation télécharge immédiatement les données du paquet et utilise 1 des 50 appels API quotidiens.</value>
   </data>
   <data name="Dashboard_SecurityPackage" xml:space="preserve">
     <value>Paquet Sécurité &amp; Portières</value>
@@ -194,13 +194,13 @@
     <value>2. Déployer de nouveaux conteneurs (Synchro CSV)</value>
   </data>
   <data name="Containers_Section2_Info" xml:space="preserve">
-    <value>Déployer les conteneurs d'abonnement de données sur l'API BMW en lisant le fichier CSV.</value>
+    <value>Crée sur votre compte BMW les 3 conteneurs utilisés par le tableau de bord, avec toutes les clés du catalogue CarData. Ceux qui existent déjà sont ignorés. 7 emplacements restent libres pour d'autres applications (BMW en autorise 10 par compte).</value>
   </data>
   <data name="Containers_Deploy" xml:space="preserve">
-    <value>Créer 10 conteneurs avec les regroupements par défaut</value>
+    <value>Créer les 3 conteneurs (Essentiel, Électrique, Détails)</value>
   </data>
   <data name="Containers_Section3_Header" xml:space="preserve">
-    <value>3. Smart Maintenance (Diagnostic Pneus)</value>
+    <value>Smart Maintenance (Diagnostic Pneus)</value>
   </data>
   <data name="Containers_GetSmartMaintenance" xml:space="preserve">
     <value>Obtenir le diagnostic Smart Maintenance</value>
@@ -232,4 +232,454 @@
     <value>Sélectionnez la langue d'affichage.</value>
   </data>
 
+  <data name="ApiQuota_Title" xml:space="preserve">
+    <value>Appels API aujourd'hui</value>
+  </data>
+  <data name="ApiQuota_Remaining" xml:space="preserve">
+    <value>{0} restants</value>
+  </data>
+  <data name="ApiQuota_Tooltip" xml:space="preserve">
+    <value>Limite BMW CarData : 50 appels REST par jour. Compte les appels de cette application, remise à zéro à minuit UTC. Le streaming MQTT ne consomme pas d'appels.</value>
+  </data>
+  <data name="Tour_Next" xml:space="preserve">
+    <value>Suivant</value>
+  </data>
+  <data name="Account_SessionActive" xml:space="preserve">
+    <value>Déjà connecté : jeton valide</value>
+  </data>
+  <data name="Telemetry_Summary" xml:space="preserve">
+    <value>{0} valeurs · {1} clés sans données</value>
+  </data>
+  <data name="Telemetry_ShowEmpty" xml:space="preserve">
+    <value>Afficher les clés vides</value>
+  </data>
+  <data name="Telemetry_ShowJson" xml:space="preserve">
+    <value>JSON d'origine</value>
+  </data>
+  <data name="Telemetry_NoValues" xml:space="preserve">
+    <value>Le véhicule n'a envoyé aucune valeur pour les clés de ce paquet.</value>
+  </data>
+  <data name="Tyres_NoData" xml:space="preserve">
+    <value>Aucune donnée de pneus disponible pour ce véhicule.</value>
+  </data>
+  <data name="Telemetry_Fetch" xml:space="preserve">
+    <value>Télécharger</value>
+  </data>
+  <data name="Telemetry_Refresh" xml:space="preserve">
+    <value>Actualiser</value>
+  </data>
+  <data name="Telemetry_Close" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
+  <data name="Telemetry_FetchTooltip" xml:space="preserve">
+    <value>Requête ponctuelle (REST), pas de streaming en direct : affiche le dernier état enregistré par BMW et utilise 1 des 50 appels API quotidiens.</value>
+  </data>
+  <data name="Hint_RateLimit" xml:space="preserve">
+    <value>Limite quotidienne atteinte : BMW autorise 50 appels par jour et par compte, et tous ont été utilisés aujourd'hui. Ce n'est pas une erreur de l'application ni du véhicule. Réessayez demain : le compteur se remet à zéro automatiquement. Le streaming en direct fonctionne quand même.</value>
+  </data>
+  <data name="Hint_MaxContainers" xml:space="preserve">
+    <value>Plus de place : BMW autorise au maximum 10 conteneurs par compte et il en existe déjà 10. Pour en créer un nouveau, supprimez-en d'abord un. Si les conteneurs existants vous suffisent, rien à faire : le tableau de bord les utilise déjà.</value>
+  </data>
+  <data name="Hint_NoVinPermission" xml:space="preserve">
+    <value>Pas d'accès à ce véhicule : il n'est pas lié à votre compte BMW CarData ou ne prend pas en charge la télématique. Vérifiez dans le portail My BMW / CarData que la voiture est associée à votre compte.</value>
+  </data>
+  <data name="Hint_UnknownContainer" xml:space="preserve">
+    <value>Ce conteneur n'existe plus ou n'appartient pas à votre compte. Revenez à l'étape 3 et cliquez sur « Obtenir les conteneurs actifs » pour recharger la liste.</value>
+  </data>
+  <data name="Hint_LoginAgain" xml:space="preserve">
+    <value>Votre connexion a expiré ou n'est pas valide. Revenez à l'étape 1, reconnectez-vous, puis réessayez.</value>
+  </data>
+  <data name="Hint_ServerProblem" xml:space="preserve">
+    <value>Problème temporaire sur les serveurs BMW, pas sur votre PC. Réessayez dans quelques minutes.</value>
+  </data>
+  <data name="Containers_Delete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="Containers_DeleteConfirmTitle" xml:space="preserve">
+    <value>Supprimer ?</value>
+  </data>
+  <data name="Containers_DeleteConfirm" xml:space="preserve">
+    <value>Voulez-vous supprimer le conteneur « {0} » (ID {1}) ?\n\nLa suppression est définitive : BMW ne peut pas le restaurer. Vous pourrez le recréer avec le déploiement, mais il aura un nouvel ID. Utilise 1 des 50 appels API quotidiens.</value>
+  </data>
+  <data name="Containers_DeleteUsedWarning" xml:space="preserve">
+    <value>Attention : le tableau de bord utilise ce conteneur pour le paquet « {0} ». Après la suppression, ce paquet ne pourra plus télécharger de données tant que vous ne l'aurez pas recréé avec le déploiement.</value>
+  </data>
+  <data name="Containers_DeleteAllConfirm" xml:space="preserve">
+    <value>Voulez-vous supprimer TOUS les {0} conteneurs actifs ?\n\nLa suppression est définitive. Le tableau de bord ne pourra plus télécharger de données tant que vous n'aurez pas recréé les conteneurs avec le déploiement. Utilise {0} des 50 appels API quotidiens.</value>
+  </data>
+  <data name="Containers_UsedBy" xml:space="preserve">
+    <value>Utilisé par le tableau de bord : paquet {0}</value>
+  </data>
+  <data name="Containers_Unused" xml:space="preserve">
+    <value>Non utilisé par cette application : vous pouvez le supprimer pour faire de la place</value>
+  </data>
+  <data name="Containers_Count" xml:space="preserve">
+    <value>{0} / 10 conteneurs actifs</value>
+  </data>
+  <data name="Package_Essentials_Title" xml:space="preserve">
+    <value>Essentiel</value>
+  </data>
+  <data name="Package_Essentials_Desc" xml:space="preserve">
+    <value>Utile pour toute BMW : entretien et échéances, kilométrage, carburant et autonomie, portes et verrouillage, pneus, position, codes défaut.</value>
+  </data>
+  <data name="Package_Electric_Title" xml:space="preserve">
+    <value>Électrique</value>
+  </data>
+  <data name="Package_Electric_Desc" xml:space="preserve">
+    <value>Batterie haute tension et recharge. Uniquement pour les hybrides rechargeables et les électriques : reste vide pour les voitures essence ou diesel.</value>
+  </data>
+  <data name="Package_Details_Title" xml:space="preserve">
+    <value>Détails</value>
+  </data>
+  <data name="Package_Details_Desc" xml:space="preserve">
+    <value>Confort et climatisation, sièges, infodivertissement, trajets et statistiques de conduite.</value>
+  </data>
+  <data name="St_Waiting" xml:space="preserve">
+    <value>En attente...</value>
+  </data>
+  <data name="St_Requesting" xml:space="preserve">
+    <value>Requête en cours...</value>
+  </data>
+  <data name="St_Error" xml:space="preserve">
+    <value>Erreur</value>
+  </data>
+  <data name="St_ErrorDetail" xml:space="preserve">
+    <value>Erreur : {0}</value>
+  </data>
+  <data name="St_Failed" xml:space="preserve">
+    <value>Échec</value>
+  </data>
+  <data name="Http_400" xml:space="preserve">
+    <value>400 - Requête invalide</value>
+  </data>
+  <data name="Http_401" xml:space="preserve">
+    <value>401 - Non autorisé</value>
+  </data>
+  <data name="Http_403" xml:space="preserve">
+    <value>403 - Accès refusé</value>
+  </data>
+  <data name="Http_404" xml:space="preserve">
+    <value>404 - Introuvable</value>
+  </data>
+  <data name="Http_500" xml:space="preserve">
+    <value>500 - Erreur interne du serveur</value>
+  </data>
+  <data name="Http_503" xml:space="preserve">
+    <value>503 - Service indisponible</value>
+  </data>
+  <data name="Http_Other" xml:space="preserve">
+    <value>{0} - Erreur</value>
+  </data>
+  <data name="Rest_400" xml:space="preserve">
+    <value>400 Requête invalide : vérifiez la spécification de l'API</value>
+  </data>
+  <data name="Rest_401" xml:space="preserve">
+    <value>401 Échec de l'authentification</value>
+  </data>
+  <data name="Rest_403" xml:space="preserve">
+    <value>403 Accès à la ressource refusé</value>
+  </data>
+  <data name="Rest_404" xml:space="preserve">
+    <value>404 Introuvable</value>
+  </data>
+  <data name="Rest_500" xml:space="preserve">
+    <value>500 Erreur permanente du serveur BMW : signalez-la si elle se répète</value>
+  </data>
+  <data name="Rest_503" xml:space="preserve">
+    <value>503 Erreur temporaire du serveur BMW : réessayez plus tard</value>
+  </data>
+  <data name="Rest_Detail" xml:space="preserve">
+    <value>Détail : {0} (ID : {1})</value>
+  </data>
+  <data name="Msg_NoToken" xml:space="preserve">
+    <value>Aucun jeton valide. Connectez-vous à l'étape 1.</value>
+  </data>
+  <data name="Msg_NoVin" xml:space="preserve">
+    <value>Aucun VIN disponible. Connectez-vous à l'étape 1.</value>
+  </data>
+  <data name="Msg_RegionalLinkError" xml:space="preserve">
+    <value>Le lien régional a un format invalide.</value>
+  </data>
+  <data name="Acc_AuthorizeAt" xml:space="preserve">
+    <value>Autorisez sur : {0} (code : {1})</value>
+  </data>
+  <data name="Acc_RequestingCodes" xml:space="preserve">
+    <value>Demande des codes d'autorisation...</value>
+  </data>
+  <data name="Acc_CodesGenerated" xml:space="preserve">
+    <value>Codes générés ! Autorisez sur le portail BMW, puis demandez le jeton à l'étape 3.</value>
+  </data>
+  <data name="Acc_CodesFailed" xml:space="preserve">
+    <value>Impossible d'obtenir les codes. Vérifiez votre Client ID et réessayez.</value>
+  </data>
+  <data name="Acc_Server500" xml:space="preserve">
+    <value>500 - Erreur interne du serveur BMW. Réessayez plus tard.</value>
+  </data>
+  <data name="Acc_NoDeviceCode" xml:space="preserve">
+    <value>Aucun code d'appareil. Terminez d'abord l'étape 1.</value>
+  </data>
+  <data name="Acc_RequestingToken" xml:space="preserve">
+    <value>Demande du jeton d'accès...</value>
+  </data>
+  <data name="Acc_TokenSuccess" xml:space="preserve">
+    <value>Connexion réussie : jeton reçu.</value>
+  </data>
+  <data name="Acc_DeviceAuthorized" xml:space="preserve">
+    <value>✓ Appareil autorisé !</value>
+  </data>
+  <data name="Acc_TokenOk200" xml:space="preserve">
+    <value>Jeton reçu (HTTP 200)</value>
+  </data>
+  <data name="Acc_Pending" xml:space="preserve">
+    <value>Autorisation pas encore terminée : autorisez dans le navigateur et réessayez.</value>
+  </data>
+  <data name="Acc_PendingShort" xml:space="preserve">
+    <value>Autorisation en attente</value>
+  </data>
+  <data name="Acc_Err400" xml:space="preserve">
+    <value>Requête invalide ou interrogations trop fréquentes.</value>
+  </data>
+  <data name="Acc_Err401" xml:space="preserve">
+    <value>Client invalide ou code expiré (ou compte en attente d'activation).</value>
+  </data>
+  <data name="Acc_Err403" xml:space="preserve">
+    <value>Autorisation non terminée ou accès refusé.</value>
+  </data>
+  <data name="Acc_CodeCopied" xml:space="preserve">
+    <value>Code copié dans le presse-papiers !</value>
+  </data>
+  <data name="Veh_Fetching" xml:space="preserve">
+    <value>Récupération des données du véhicule...</value>
+  </data>
+  <data name="Veh_Fetched" xml:space="preserve">
+    <value>✓ Données du véhicule récupérées et enregistrées !</value>
+  </data>
+  <data name="Veh_FetchFailed" xml:space="preserve">
+    <value>Impossible de récupérer les données du véhicule.</value>
+  </data>
+  <data name="Vehicle_FetchButton" xml:space="preserve">
+    <value>Télécharger les données du véhicule</value>
+  </data>
+  <data name="Account_PortalTemplateTooltip" xml:space="preserve">
+    <value>Utilisez {0} là où l'application doit insérer le code utilisateur</value>
+  </data>
+  <data name="Cont_Fetching" xml:space="preserve">
+    <value>Récupération des conteneurs...</value>
+  </data>
+  <data name="SM_Fetching" xml:space="preserve">
+    <value>Récupération du diagnostic des pneus...</value>
+  </data>
+  <data name="Basic_Fetching" xml:space="preserve">
+    <value>Téléchargement des données statiques...</value>
+  </data>
+  <data name="Basic_Ok" xml:space="preserve">
+    <value>200 - Données reçues.</value>
+  </data>
+  <data name="Live_Connecting" xml:space="preserve">
+    <value>🟡 Connexion au broker...</value>
+  </data>
+  <data name="Live_ConnectFailed" xml:space="preserve">
+    <value>Échec de la connexion. Voir le message d'état ci-dessus pour les détails du serveur BMW.</value>
+  </data>
+  <data name="Live_AccessDenied" xml:space="preserve">
+    <value>🔴 Accès refusé ou erreur réseau.</value>
+  </data>
+  <data name="Live_SleepMode" xml:space="preserve">
+    <value>⚠️ ACCÈS REFUSÉ (véhicule en veille)\n\nPour protéger la batterie, les serveurs BMW bloquent le streaming quand la voiture est éteinte depuis longtemps.\n\n👉 Mettez le contact ou démarrez le moteur, attendez 5 secondes et relancez le streaming.</value>
+  </data>
+  <data name="Live_Unexpected" xml:space="preserve">
+    <value>🔴 Erreur inattendue pendant le streaming.</value>
+  </data>
+  <data name="Live_Details" xml:space="preserve">
+    <value>Détails : {0}</value>
+  </data>
+  <data name="Live_Cancelled" xml:space="preserve">
+    <value>🔴 Annulé ou déconnecté.</value>
+  </data>
+  <data name="Mqtt_RestError" xml:space="preserve">
+    <value>Erreur REST</value>
+  </data>
+  <data name="Mqtt_Connecting" xml:space="preserve">
+    <value>Connexion MQTT...</value>
+  </data>
+  <data name="Mqtt_Disconnected" xml:space="preserve">
+    <value>Déconnecté</value>
+  </data>
+  <data name="Mqtt_Connected" xml:space="preserve">
+    <value>🟢 Connecté au flux en direct BMW.</value>
+  </data>
+  <data name="Mqtt_Err401" xml:space="preserve">
+    <value>🔴 Erreur 401 : Client ID ou jeton invalide.</value>
+  </data>
+  <data name="Mqtt_Err403" xml:space="preserve">
+    <value>🔴 Erreur 403 : accès au flux de ce véhicule non autorisé.</value>
+  </data>
+  <data name="Mqtt_Unavailable" xml:space="preserve">
+    <value>🔴 Serveur MQTT BMW temporairement injoignable.</value>
+  </data>
+  <data name="Mqtt_Refused" xml:space="preserve">
+    <value>🔴 Connexion refusée par le serveur BMW ({0})</value>
+  </data>
+  <data name="Mqtt_NetworkError" xml:space="preserve">
+    <value>❌ Erreur réseau ou de configuration : {0}</value>
+  </data>
+  <data name="Dep_Ready" xml:space="preserve">
+    <value>Prêt à créer les conteneurs.</value>
+  </data>
+  <data name="Dep_CsvNotFound" xml:space="preserve">
+    <value>Erreur : docs/StreamingData.csv introuvable.</value>
+  </data>
+  <data name="Dep_ReadingCsv" xml:space="preserve">
+    <value>Lecture du fichier CSV : {0}...</value>
+  </data>
+  <data name="Dep_CsvEmpty" xml:space="preserve">
+    <value>Erreur : le fichier CSV est vide.</value>
+  </data>
+  <data name="Dep_CsvNoColumn" xml:space="preserve">
+    <value>Erreur : colonne 'Technischer Bezeichner' introuvable dans le CSV.</value>
+  </data>
+  <data name="Dep_CsvNoKeys" xml:space="preserve">
+    <value>Erreur : aucune clé valide dans le CSV.</value>
+  </data>
+  <data name="Dep_Parsed" xml:space="preserve">
+    <value>{0} clés valides, réparties en {1} conteneurs : {2}.</value>
+  </data>
+  <data name="Dep_Provisioning" xml:space="preserve">
+    <value>Création sur le serveur BMW...</value>
+  </data>
+  <data name="Dep_ActiveCount" xml:space="preserve">
+    <value>Conteneurs actifs chez BMW : {0} / {1}.</value>
+  </data>
+  <data name="Dep_Unused" xml:space="preserve">
+    <value>[INUTILISÉ] '{0}' n'est pas utilisé par cette application (elle en utilise maintenant 3) : vous pouvez le supprimer pour faire de la place.</value>
+  </data>
+  <data name="Dep_CannotRead" xml:space="preserve">
+    <value>[ARRÊT] Impossible de lire les conteneurs existants : rien n'a été créé.\n{0}</value>
+  </data>
+  <data name="Dep_Skip" xml:space="preserve">
+    <value>[IGNORÉ] '{0}' existe déjà.</value>
+  </data>
+  <data name="Dep_Outdated" xml:space="preserve">
+    <value>[OBSOLÈTE] '{0}' existe avec les clés d'une ancienne version. Il fonctionne encore ; supprimez-le et recréez-le pour obtenir les clés actuelles.</value>
+  </data>
+  <data name="Dep_LimitReached" xml:space="preserve">
+    <value>[ARRÊT] Limite BMW de {0} conteneurs atteinte : '{1}' et les suivants n'ont pas été créés. Supprimez un conteneur pour faire de la place.</value>
+  </data>
+  <data name="Dep_SkipEmpty" xml:space="preserve">
+    <value>[IGNORÉ] '{0}' : aucune clé dans le CSV pour ce groupe.</value>
+  </data>
+  <data name="Dep_Deploying" xml:space="preserve">
+    <value>[CRÉATION] '{0}' avec {1} clés...</value>
+  </data>
+  <data name="Dep_Success" xml:space="preserve">
+    <value>✓ '{0}' créé. Réponse : {1}</value>
+  </data>
+  <data name="Dep_Failed" xml:space="preserve">
+    <value>✗ Échec. Statut : {0}. Détails : {1}</value>
+  </data>
+  <data name="Dep_RateLimit" xml:space="preserve">
+    <value>[ARRÊT] Limite quotidienne de l'API BMW atteinte (CU-429). Réessayez demain.</value>
+  </data>
+  <data name="Dep_MaxContainers" xml:space="preserve">
+    <value>[ARRÊT] Limite BMW de {0} conteneurs atteinte (CU-124). Supprimez un conteneur pour faire de la place.</value>
+  </data>
+  <data name="Dep_Finished" xml:space="preserve">
+    <value>Terminé : {0} créés, {1} en échec.</value>
+  </data>
+  <data name="Dep_Aborted" xml:space="preserve">
+    <value>Création interrompue à cause d'une erreur de lecture : {0}</value>
+  </data>
+  <data name="Del_Fetching" xml:space="preserve">
+    <value>Récupération des conteneurs à supprimer...</value>
+  </data>
+  <data name="Del_None" xml:space="preserve">
+    <value>Aucun conteneur à supprimer.</value>
+  </data>
+  <data name="Del_Found" xml:space="preserve">
+    <value>{0} conteneurs trouvés. Suppression...</value>
+  </data>
+  <data name="Del_Deleted" xml:space="preserve">
+    <value>✓ Supprimé : {0} ({1})</value>
+  </data>
+  <data name="Del_Done" xml:space="preserve">
+    <value>Nettoyage terminé. Vous pouvez maintenant créer les nouveaux conteneurs.</value>
+  </data>
+  <data name="Del_Error" xml:space="preserve">
+    <value>Erreur pendant la suppression : {0}</value>
+  </data>
+  <data name="Pkg_Closed" xml:space="preserve">
+    <value>Paquet fermé.</value>
+  </data>
+  <data name="Pkg_NoContainer" xml:space="preserve">
+    <value>⚠️ Conteneur indisponible. Créez-le à l'étape 3 ou rechargez la liste des conteneurs.</value>
+  </data>
+  <data name="Pkg_Downloading" xml:space="preserve">
+    <value>Téléchargement des données...</value>
+  </data>
+  <data name="Telemetry_General" xml:space="preserve">
+    <value>Général</value>
+  </data>
+  <data name="Setup_Title" xml:space="preserve">
+    <value>Première configuration - BMW CarData</value>
+  </data>
+  <data name="Setup_Welcome" xml:space="preserve">
+    <value>Bienvenue !</value>
+  </data>
+  <data name="Setup_Intro" xml:space="preserve">
+    <value>Au premier démarrage, l'application a besoin de votre Client ID BMW CarData et du VIN de votre voiture. Ils restent uniquement sur ce PC (appsettings.json à côté de l'application).</value>
+  </data>
+  <data name="Setup_BasicData" xml:space="preserve">
+    <value>Données requises</value>
+  </data>
+  <data name="Setup_ClientIdPlaceholder" xml:space="preserve">
+    <value>Collez votre Client ID ici</value>
+  </data>
+  <data name="Setup_ClientIdHelp" xml:space="preserve">
+    <value>Où le trouver : dans le portail client BMW ConnectedDrive (espace personnel sur le site BMW de votre pays), section BMW CarData : bouton « Create CarData Client ». Abonnez-vous ensuite à « CarData API » et « CarData Streaming ».</value>
+  </data>
+  <data name="Setup_Vin" xml:space="preserve">
+    <value>VIN (numéro de châssis)</value>
+  </data>
+  <data name="Setup_VinPlaceholder" xml:space="preserve">
+    <value>17 caractères, ex. WBA…</value>
+  </data>
+  <data name="Setup_MqttHeader" xml:space="preserve">
+    <value>Streaming MQTT (facultatif)</value>
+  </data>
+  <data name="Setup_UsernameHint" xml:space="preserve">
+    <value>Facultatif : GCID du portail CarData</value>
+  </data>
+  <data name="Setup_TopicHint" xml:space="preserve">
+    <value>Facultatif</value>
+  </data>
+  <data name="Setup_ApiHeader" xml:space="preserve">
+    <value>Paramètres API</value>
+  </data>
+  <data name="Setup_ApiNote" xml:space="preserve">
+    <value>En général, inutile de les modifier.</value>
+  </data>
+  <data name="Setup_Exit" xml:space="preserve">
+    <value>Quitter</value>
+  </data>
+  <data name="Setup_Save" xml:space="preserve">
+    <value>Enregistrer et continuer</value>
+  </data>
+  <data name="Setup_ExitConfirmTitle" xml:space="preserve">
+    <value>Quitter ?</value>
+  </data>
+  <data name="Setup_ExitConfirm" xml:space="preserve">
+    <value>Sans ces données, l'application ne peut pas démarrer. Voulez-vous vraiment quitter ?</value>
+  </data>
+  <data name="Setup_RequiredTitle" xml:space="preserve">
+    <value>Données manquantes</value>
+  </data>
+  <data name="Setup_Required" xml:space="preserve">
+    <value>Le Client ID et le VIN sont obligatoires.</value>
+  </data>
+  <data name="Setup_SaveError" xml:space="preserve">
+    <value>Erreur lors de l'enregistrement : {0}</value>
+  </data>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>Paramètres</value>
+  </data>
 </root>

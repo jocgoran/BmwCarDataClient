@@ -1,3 +1,4 @@
+using BmwCarDataClient.Localization;
 using System;
 using System.IO;
 using System.Net.Security;
@@ -160,7 +161,7 @@ namespace BmwCarDataClient
                         .Build();
                     
                     await _mqttClient.SubscribeAsync(subscribeOptions, cancellationToken);
-                    return (true, "🟢 Connesso con successo allo stream live BMW.");
+                    return (true, Loc.T("Mqtt_Connected"));
                 }
 
                 // Il server ha risposto esplicitamente rifiutando la connessione
@@ -172,10 +173,10 @@ namespace BmwCarDataClient
 
                 string userFriendlyMessage = result.ResultCode switch
                 {
-                    MqttClientConnectResultCode.BadUserNameOrPassword => "🔴 Errore 401: ClientID o Token non validi.",
-                    MqttClientConnectResultCode.NotAuthorized => "🔴 Errore 403: Accesso non autorizzato allo stream di questo veicolo.",
-                    MqttClientConnectResultCode.ServerUnavailable => "🔴 Server MQTT BMW temporaneamente non raggiungibile.",
-                    _ => $"🔴 Connessione rifiutata dal server BMW ({detailedReason})"
+                    MqttClientConnectResultCode.BadUserNameOrPassword => Loc.T("Mqtt_Err401"),
+                    MqttClientConnectResultCode.NotAuthorized => Loc.T("Mqtt_Err403"),
+                    MqttClientConnectResultCode.ServerUnavailable => Loc.T("Mqtt_Unavailable"),
+                    _ => Loc.T("Mqtt_Refused", detailedReason)
                 };
 
                 WriteLog($"[Error] Connessione MQTT fallita: {userFriendlyMessage}");
@@ -184,7 +185,7 @@ namespace BmwCarDataClient
             catch (Exception ex)
             {
                 WriteLog($"[Exception] Errore di rete durante la connessione MQTT: {ex.Message}");
-                return (false, $"❌ Errore di rete o configurazione: {ex.Message}");
+                return (false, Loc.T("Mqtt_NetworkError", ex.Message));
             }
         }
 

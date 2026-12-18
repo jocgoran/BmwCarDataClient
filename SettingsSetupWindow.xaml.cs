@@ -3,6 +3,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Windows;
+using BmwCarDataClient.Localization;
 
 namespace BmwCarDataClient
 {
@@ -45,8 +46,8 @@ namespace BmwCarDataClient
         private void BtnCancel_Click(object sender, RoutedEventArgs e)
         {
             MessageBoxResult result = MessageBox.Show(
-                "Senza configurazione l'applicazione non può avviarsi. Sicuro di voler uscire?",
-                "Conferma Uscita", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                Loc.T("Setup_ExitConfirm"),
+                Loc.T("Setup_ExitConfirmTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
 
             if (result == MessageBoxResult.Yes)
             {
@@ -58,7 +59,7 @@ namespace BmwCarDataClient
         {
             if (string.IsNullOrWhiteSpace(txtClientId.Text) || string.IsNullOrWhiteSpace(txtVin.Text))
             {
-                MessageBox.Show("Client ID e VIN sono obbligatori.", "Errore di validazione", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Loc.T("Setup_Required"), Loc.T("Setup_RequiredTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
 
@@ -109,7 +110,7 @@ namespace BmwCarDataClient
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Errore durante il salvataggio: {ex.Message}", "Errore", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Loc.T("Setup_SaveError", ex.Message), Loc.T("St_Error"), MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

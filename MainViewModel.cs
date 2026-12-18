@@ -1,3 +1,4 @@
+using BmwCarDataClient.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Configuration;
@@ -93,7 +94,7 @@ namespace BmwCarDataClient
         private string getContainersStatusColor = "#666666";
 
         [ObservableProperty]
-        private string getContainersStatusMessage = "Waiting...";
+        private string getContainersStatusMessage = Loc.T("St_Waiting");
 
         [ObservableProperty]
         private string containersJson;
@@ -105,10 +106,29 @@ namespace BmwCarDataClient
         private string getSmartMaintenanceStatusColor = "#666666";
 
         [ObservableProperty]
-        private string getSmartMaintenanceStatusMessage = "Waiting...";
+        private string getSmartMaintenanceStatusMessage = Loc.T("St_Waiting");
 
         [ObservableProperty]
         private string smartMaintenanceJson;
+
+        // ---- Readable tyre diagnosis (see TyreFormatter) ----
+
+        /// <summary>Parsed tyre sets; null while SmartMaintenanceJson holds a status/error text.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(TyresStructured), nameof(TyresShowStructured), nameof(TyresShowPlainText), nameof(TyresVisibleSets), nameof(TyresNoData))]
+        private List<TyreSetView>? tyreSets;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(TyresShowStructured), nameof(TyresShowPlainText), nameof(TyresNoData))]
+        private bool tyresShowRawJson;
+
+        partial void OnSmartMaintenanceJsonChanged(string value) => TyreSets = TyreFormatter.TryParse(value);
+
+        public bool TyresStructured => TyreSets != null;
+        public bool TyresShowStructured => TyresStructured && !TyresShowRawJson;
+        public bool TyresShowPlainText => !TyresStructured || TyresShowRawJson;
+        public List<TyreSetView> TyresVisibleSets => TyreSets?.Where(s => s.HasData).ToList() ?? new();
+        public bool TyresNoData => TyresShowStructured && TyresVisibleSets.Count == 0;
 
         [ObservableProperty]
         private bool isFetchingSmartMaintenance;
@@ -130,7 +150,7 @@ namespace BmwCarDataClient
             }
             catch (Exception ex)
             {
-                AuthorizationUrl = "Errore nel formato del link regionale.";
+                AuthorizationUrl = Loc.T("Msg_RegionalLinkError");
                 Log.Error(ex, "Failed to format regional BMW Portal URL.");
             }
         }
@@ -189,19 +209,19 @@ namespace BmwCarDataClient
         private string mqttStatusColor = "#FF4444";
 
         [ObservableProperty]
-        private string mqttStatusText = "Disconnected";
+        private string mqttStatusText = Loc.T("Mqtt_Disconnected");
 
         [ObservableProperty]
         private string step1StatusColor = "#666666";
 
         [ObservableProperty]
-        private string step1StatusMessage = "Waiting...";
+        private string step1StatusMessage = Loc.T("St_Waiting");
 
         [ObservableProperty]
         private string step3StatusColor = "#666666";
 
         [ObservableProperty]
-        private string step3StatusMessage = "Waiting...";
+        private string step3StatusMessage = Loc.T("St_Waiting");
 
         [ObservableProperty]
         private string containerDeploymentStatus;
@@ -236,24 +256,41 @@ namespace BmwCarDataClient
             IsFetchingContainers = false;
             SmartMaintenanceJson = string.Empty;
             IsFetchingSmartMaintenance = false;
-            ContainerDeploymentStatus = "Not started. Ready to deploy.";
+            ContainerDeploymentStatus = Loc.T("Dep_Ready");
 
-            C1.OnActiveChanged = OnContainerActiveChanged;
-            C2.OnActiveChanged = OnContainerActiveChanged;
-            C3.OnActiveChanged = OnContainerActiveChanged;
-            C4.OnActiveChanged = OnContainerActiveChanged;
-            C5.OnActiveChanged = OnContainerActiveChanged;
-            C6.OnActiveChanged = OnContainerActiveChanged;
-            C7.OnActiveChanged = OnContainerActiveChanged;
-            C8.OnActiveChanged = OnContainerActiveChanged;
-            C9.OnActiveChanged = OnContainerActiveChanged;
-            C10.OnActiveChanged = OnContainerActiveChanged;
+            foreach (var p in Packages) p.OnActiveChanged = OnContainerActiveChanged;
+
+            // Idle texts are plain strings: re-translate them when the language changes,
+            // but only while they still show the idle text (never overwrite a real result).
+            _idleTexts = new (string, Func<string>, Action<string>)[]
+            {
+                ("St_Waiting", () => Step1StatusMessage, v => Step1StatusMessage = v),
+                ("St_Waiting", () => Step3StatusMessage, v => Step3StatusMessage = v),
+                ("St_Waiting", () => GetContainersStatusMessage, v => GetContainersStatusMessage = v),
+                ("St_Waiting", () => GetSmartMaintenanceStatusMessage, v => GetSmartMaintenanceStatusMessage = v),
+                ("Mqtt_Disconnected", () => MqttStatusText, v => MqttStatusText = v),
+                ("Dep_Ready", () => ContainerDeploymentStatus, v => ContainerDeploymentStatus = v),
+            };
+            _idleShown = _idleTexts.Select(t => t.Get()).ToArray();
+            TranslationSource.Instance.PropertyChanged += (_, _) =>
+            {
+                for (int i = 0; i < _idleTexts.Length; i++)
+                {
+                    var (key, get, set) = _idleTexts[i];
+                    if (get() != _idleShown[i]) continue;
+                    _idleShown[i] = Loc.T(key);
+                    set(_idleShown[i]);
+                }
+            };
         }
+
+        private readonly (string Key, Func<string> Get, Action<string> Set)[] _idleTexts;
+        private readonly string[] _idleShown;
 
         private void OnContainerActiveChanged(TelematicsContainerItem item, bool isActive)
         {
             if (isActive) _ = ToggleContainerExecutionAsync(item);
-            else item.Data = "Pacchetto disattivato.";
+            else item.Data = Loc.T("Pkg_Closed");
         }
 
         /// <summary>
@@ -271,12 +308,59 @@ namespace BmwCarDataClient
             _ = LoadAllContainerIdsAsync();
         }
 
+        // ---- Guided tour navigation (handled by MainWindow) ----
+
+        /// <summary>Asks the window to show the page with this tag (e.g. "VehicleInfo").</summary>
+        public event Action<string>? NavigateRequested;
+
+        /// <summary>Raised when the login (step 1) has succeeded.</summary>
+        public event Action? LoginCompleted;
+
+        [RelayCommand]
+        private void GoToStep(string tag) => NavigateRequested?.Invoke(tag);
+
+        /// <summary>True if a valid (or refreshable) BMW token is cached: step 1 can be skipped.</summary>
+        public async Task<bool> HasValidSessionAsync()
+        {
+            if (_oauthService == null || string.IsNullOrWhiteSpace(ClientId)) return false;
+            try
+            {
+                var token = await _oauthService.GetValidTokenAsync(ClientId, _authEndpoint);
+                return token != null && !string.IsNullOrEmpty(token.access_token);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Session check failed; staying on the login page.");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Startup with a valid cached session (step 1 skipped): shows the login as
+        /// done on page 1 and loads the vehicle image (from cache when possible).
+        /// </summary>
+        public async Task OnSessionRestoredAsync()
+        {
+            var token = await _oauthService!.GetValidTokenAsync(ClientId, _authEndpoint);
+            if (token == null || string.IsNullOrEmpty(token.access_token)) return;
+
+            IsAuthorized = true;
+            Gcid = token.gcid ?? Gcid;
+            var msg = Localization.TranslationSource.Instance["Account_SessionActive"];
+            Step1StatusColor = "#00AA00";
+            Step1StatusMessage = msg;
+            Step3StatusColor = "#00AA00";
+            Step3StatusMessage = msg;
+
+            await FetchVehicleImageBackgroundAsync(token.access_token);
+        }
+
         private void OnDeviceCodeReady(object? sender, DeviceCodeEventArgs e)
         {
             // Update UI-bound properties when the device code is ready
             UserCode = e.UserCode;
             VerificationUri = e.VerificationUri;
-            PollingStatusMessage = $"Please authorize at: {e.VerificationUri} (code: {e.UserCode})";
+            PollingStatusMessage = Loc.T("Acc_AuthorizeAt", e.VerificationUri, e.UserCode);
         }
 
         [RelayCommand]
@@ -286,8 +370,8 @@ namespace BmwCarDataClient
             {
                 IsDeviceFlowStarted = true;
                 Step1StatusColor = "#FFB81C"; // yellow — in progress
-                Step1StatusMessage = "Requesting...";
-                PollingStatusMessage = "Requesting device authorization codes...";
+                Step1StatusMessage = Loc.T("St_Requesting");
+                PollingStatusMessage = Loc.T("Acc_RequestingCodes");
 
                 // Only request device_code and user_code — no polling, no token exchange.
                 var result = await _oauthService!.RequestDeviceCodeAsync(ClientId, _authEndpoint);
@@ -300,7 +384,7 @@ namespace BmwCarDataClient
 
                     UserCode = result.UserCode;
                     VerificationUri = result.VerificationUri;
-                    PollingStatusMessage = $"Codes generated! Authorize at the BMW portal, then request your token in Step 3.";
+                    PollingStatusMessage = Loc.T("Acc_CodesGenerated");
 
                     Step1StatusColor = "#00AA00"; // green — success
                     Step1StatusMessage = "OK";
@@ -308,22 +392,22 @@ namespace BmwCarDataClient
                 }
                 else
                 {
-                    PollingStatusMessage = "Failed to obtain device codes. Check your Client ID and try again.";
+                    PollingStatusMessage = Loc.T("Acc_CodesFailed");
                     Step1StatusColor = "#FF4444"; // red — error
-                    Step1StatusMessage = "Failed";
+                    Step1StatusMessage = Loc.T("St_Failed");
                     IsDeviceFlowStarted = false;
                 }
             }
             catch (HttpRequestException httpEx) when (httpEx.StatusCode == HttpStatusCode.InternalServerError)
             {
-                PollingStatusMessage = "500 - Internal server error. The BMW server encountered an unexpected condition. Please try again later.";
+                PollingStatusMessage = Loc.T("Acc_Server500");
                 Step1StatusColor = "#FF4444";
-                Step1StatusMessage = "500 - Internal Server Error";
+                Step1StatusMessage = Loc.T("Http_500");
                 IsDeviceFlowStarted = false;
             }
             catch (Exception ex)
             {
-                PollingStatusMessage = $"Error: {ex.Message}";
+                PollingStatusMessage = Loc.T("St_ErrorDetail", ex.Message);
                 Step1StatusColor = "#FF4444";
                 Step1StatusMessage = ex.Message;
                 IsDeviceFlowStarted = false;
@@ -335,7 +419,7 @@ namespace BmwCarDataClient
         {
             if (string.IsNullOrEmpty(_deviceCode) || string.IsNullOrEmpty(_codeVerifier))
             {
-                TokenStatusMessage = "No device code available. Complete Step 1 first.";
+                TokenStatusMessage = Loc.T("Acc_NoDeviceCode");
                 return;
             }
 
@@ -343,8 +427,8 @@ namespace BmwCarDataClient
             {
                 IsFetchingTokens = true;
                 Step3StatusColor = "#FFB81C"; // yellow — in progress
-                Step3StatusMessage = "Requesting...";
-                TokenStatusMessage = "Requesting access token...";
+                Step3StatusMessage = Loc.T("St_Requesting");
+                TokenStatusMessage = Loc.T("Acc_RequestingToken");
 
                 var token = await _oauthService!.RequestTokenWithDeviceCodeAsync(
                     ClientId, _authEndpoint, _deviceCode, _codeVerifier);
@@ -354,21 +438,26 @@ namespace BmwCarDataClient
                     _oauthService.SaveToken(token);
                     IsAuthorized = true;
                     Gcid = token.gcid ?? string.Empty;
-                    TokenStatusMessage = "Success (authentication successful and token was generated)";
-                    PollingStatusMessage = "✓ Device authorized successfully!";
+                    TokenStatusMessage = Loc.T("Acc_TokenSuccess");
+                    PollingStatusMessage = Loc.T("Acc_DeviceAuthorized");
 
-                    Step3StatusMessage = "Token ottenuto con successo! (HTTP 200)";
+                    Step3StatusMessage = Loc.T("Acc_TokenOk200");
                     Step3StatusColor = "#00AA00"; // Green
 
                     // TRIGGER IMMEDIATELY AFTER POSITIVE RESULT
                     await FetchVehicleImageBackgroundAsync(token.access_token);
                     _ = LoadAllContainerIdsAsync();
+
+                    // Guided tour: login done, move on to step 2 after a short pause
+                    LoginCompleted?.Invoke();
+                    await Task.Delay(1200);
+                    NavigateRequested?.Invoke("VehicleInfo");
                 }
                 else
                 {
-                    TokenStatusMessage = "Authorization not yet completed — try again after authorizing in the browser.";
+                    TokenStatusMessage = Loc.T("Acc_Pending");
                     Step3StatusColor = "#FF4444"; // red — error
-                    Step3StatusMessage = "authorization_pending";
+                    Step3StatusMessage = Loc.T("Acc_PendingShort");
                 }
             }
             catch (HttpRequestException httpEx)
@@ -379,31 +468,31 @@ namespace BmwCarDataClient
                 
                 if (httpEx.StatusCode == HttpStatusCode.BadRequest)
                 {
-                    Step3StatusMessage = "400 - Bad Request";
-                    TokenStatusMessage = "Bad Request: malformed or polling faster than allowed";
+                    Step3StatusMessage = Loc.T("Http_400");
+                    TokenStatusMessage = Loc.T("Acc_Err400");
                 }
                 else if (httpEx.StatusCode == HttpStatusCode.Unauthorized)
                 {
-                    Step3StatusMessage = "401 - Unauthorized";
-                    TokenStatusMessage = "Unauthorized: invalid client or expired code - can also mean that the account requesting a token is pending activation";
+                    Step3StatusMessage = Loc.T("Http_401");
+                    TokenStatusMessage = Loc.T("Acc_Err401");
                 }
                 else if (httpEx.StatusCode == HttpStatusCode.Forbidden)
                 {
-                    Step3StatusMessage = "403 - Forbidden";
-                    TokenStatusMessage = "Forbidden: user has not completed authorization or denied access";
+                    Step3StatusMessage = Loc.T("Http_403");
+                    TokenStatusMessage = Loc.T("Acc_Err403");
                 }
                 else
                 {
-                    Step3StatusMessage = $"{statusCode} - Error";
-                    TokenStatusMessage = $"Error: {httpEx.Message}";
+                    Step3StatusMessage = Loc.T("Http_Other", statusCode);
+                    TokenStatusMessage = Loc.T("St_ErrorDetail", httpEx.Message);
                 }
             }
             catch (Exception ex)
             {
                 Log.Error(ex, "Unexpected error requesting token");
-                TokenStatusMessage = $"Error: {ex.Message}";
+                TokenStatusMessage = Loc.T("St_ErrorDetail", ex.Message);
                 Step3StatusColor = "#FF4444";
-                Step3StatusMessage = "Error";
+                Step3StatusMessage = Loc.T("St_Error");
             }
             finally
             {
@@ -417,10 +506,26 @@ namespace BmwCarDataClient
 
             try
             {
-                Log.Information("Scaricamento immagine veicolo per VIN: {Vin}", Vin);
-                
-                // 1. Get raw bytes
-                byte[] imageBytes = await _restService!.GetVehicleImageBytesAsync(Vin, accessToken, _restApiEndpoint);
+                // 1. Get raw bytes: local cache first (the image never changes,
+                //    so it costs a CarData API call only the first time)
+                var cachePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Log", $"vehicle_image_{Vin}.bin");
+                byte[] imageBytes;
+                if (File.Exists(cachePath))
+                {
+                    imageBytes = await File.ReadAllBytesAsync(cachePath);
+                    Log.Information("Immagine veicolo caricata dalla cache locale.");
+                }
+                else
+                {
+                    Log.Information("Scaricamento immagine veicolo per VIN: {Vin}", Vin);
+                    imageBytes = await _restService!.GetVehicleImageBytesAsync(Vin, accessToken, _restApiEndpoint);
+                    try
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(cachePath)!);
+                        await File.WriteAllBytesAsync(cachePath, imageBytes);
+                    }
+                    catch (Exception ex) { Log.Warning(ex, "Impossibile salvare l'immagine in cache."); }
+                }
 
                 // 2. Convert to BitmapImage safely on the UI Thread
                 Application.Current.Dispatcher.Invoke(() =>
@@ -465,7 +570,7 @@ namespace BmwCarDataClient
             try
             {
                 IsFetchingTokens = true;
-                TokenStatusMessage = "Fetching vehicle data...";
+                TokenStatusMessage = Loc.T("Veh_Fetching");
 
                 var success = await _restService!.FetchAndSaveVehicleDataAsync(
                     Vin,
@@ -475,17 +580,17 @@ namespace BmwCarDataClient
 
                 if (success)
                 {
-                    TokenStatusMessage = "✓ Vehicle data fetched and saved!";
+                    TokenStatusMessage = Loc.T("Veh_Fetched");
                     await StartMqttStreamingAsync(token);
                 }
                 else
                 {
-                    TokenStatusMessage = "Failed to fetch vehicle data.";
+                    TokenStatusMessage = Loc.T("Veh_FetchFailed");
                 }
             }
             catch (Exception ex)
             {
-                TokenStatusMessage = $"Error: {ex.Message}";
+                TokenStatusMessage = Loc.T("St_ErrorDetail", ex.Message);
             }
             finally
             {
@@ -496,11 +601,11 @@ namespace BmwCarDataClient
         [RelayCommand]
         private async Task GetContainersAsync()
         {
-            var token = _oauthService!.LoadCachedToken();
+            var token = await _oauthService!.GetValidTokenAsync(ClientId, _authEndpoint);
             if (token == null || string.IsNullOrEmpty(token.access_token))
             {
-                GetContainersStatusMessage = "Error";
-                ContainersJson = "No valid token available. Complete Step 3 first.";
+                GetContainersStatusMessage = Loc.T("St_Error");
+                ContainersJson = Loc.T("Msg_NoToken");
                 GetContainersStatusColor = "#FF4444";
                 return;
             }
@@ -509,12 +614,13 @@ namespace BmwCarDataClient
             {
                 IsFetchingContainers = true;
                 GetContainersStatusColor = "#FFB81C"; // yellow — in progress
-                GetContainersStatusMessage = "Requesting...";
-                ContainersJson = "Fetching containers...";
+                GetContainersStatusMessage = Loc.T("St_Requesting");
+                ContainersJson = Loc.T("Cont_Fetching");
 
                 var json = await _restService!.GetContainersAsync(token.access_token, _restApiEndpoint);
 
                 ContainersJson = json;
+                UpdateContainerRows(json);
                 GetContainersStatusColor = "#00AA00";
                 GetContainersStatusMessage = "200 - OK";
             }
@@ -524,45 +630,45 @@ namespace BmwCarDataClient
                 
                 if (httpEx.StatusCode == System.Net.HttpStatusCode.BadRequest)
                 {
-                    GetContainersStatusMessage = "400 - Bad Request";
-                    ContainersJson = "Bad request. Please check API specification";
+                    GetContainersStatusMessage = Loc.T("Http_400");
+                    ContainersJson = httpEx.Message;
                 }
                 else if (httpEx.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                 {
-                    GetContainersStatusMessage = "401 - Unauthorized";
-                    ContainersJson = "Authentication Failed";
+                    GetContainersStatusMessage = Loc.T("Http_401");
+                    ContainersJson = httpEx.Message;
                 }
                 else if (httpEx.StatusCode == System.Net.HttpStatusCode.Forbidden)
                 {
-                    GetContainersStatusMessage = "403 - Forbidden";
-                    ContainersJson = "Access to resource is forbidden";
+                    GetContainersStatusMessage = Loc.T("Http_403");
+                    ContainersJson = httpEx.Message;
                 }
                 else if (httpEx.StatusCode == System.Net.HttpStatusCode.NotFound)
                 {
-                    GetContainersStatusMessage = "404 - Not Found";
-                    ContainersJson = "Not found";
+                    GetContainersStatusMessage = Loc.T("Http_404");
+                    ContainersJson = httpEx.Message;
                 }
                 else if (httpEx.StatusCode == System.Net.HttpStatusCode.InternalServerError)
                 {
-                    GetContainersStatusMessage = "500 - Internal Server Error";
-                    ContainersJson = "A permanent server error occurred. Report this error if it occurs";
+                    GetContainersStatusMessage = Loc.T("Http_500");
+                    ContainersJson = httpEx.Message;
                 }
                 else if (httpEx.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable)
                 {
-                    GetContainersStatusMessage = "503 - Service Unavailable";
-                    ContainersJson = "A temporary server error occurred. Retry again later or report this error if it persists.";
+                    GetContainersStatusMessage = Loc.T("Http_503");
+                    ContainersJson = httpEx.Message;
                 }
                 else
                 {
-                    GetContainersStatusMessage = $"{(int?)httpEx.StatusCode} - Error";
-                    ContainersJson = $"Error: {httpEx.Message}";
+                    GetContainersStatusMessage = Loc.T("Http_Other", (int?)httpEx.StatusCode);
+                    ContainersJson = Loc.T("St_ErrorDetail", httpEx.Message);
                 }
             }
             catch (Exception ex)
             {
                 GetContainersStatusColor = "#FF4444";
-                GetContainersStatusMessage = "Error";
-                ContainersJson = $"Error: {ex.Message}";
+                GetContainersStatusMessage = Loc.T("St_Error");
+                ContainersJson = Loc.T("St_ErrorDetail", ex.Message);
             }
             finally
             {
@@ -573,19 +679,19 @@ namespace BmwCarDataClient
         [RelayCommand]
         private async Task GetSmartMaintenanceAsync()
         {
-            var token = _oauthService!.LoadCachedToken();
+            var token = await _oauthService!.GetValidTokenAsync(ClientId, _authEndpoint);
             if (token == null || string.IsNullOrEmpty(token.access_token))
             {
-                GetSmartMaintenanceStatusMessage = "Error";
-                SmartMaintenanceJson = "No valid token available. Complete Step 3 first.";
+                GetSmartMaintenanceStatusMessage = Loc.T("St_Error");
+                SmartMaintenanceJson = Loc.T("Msg_NoToken");
                 GetSmartMaintenanceStatusColor = "#FF4444";
                 return;
             }
 
             if (string.IsNullOrEmpty(Vin))
             {
-                GetSmartMaintenanceStatusMessage = "Error";
-                SmartMaintenanceJson = "No VIN provided. Enter VIN in Step 1.";
+                GetSmartMaintenanceStatusMessage = Loc.T("St_Error");
+                SmartMaintenanceJson = Loc.T("Msg_NoVin");
                 GetSmartMaintenanceStatusColor = "#FF4444";
                 return;
             }
@@ -594,8 +700,8 @@ namespace BmwCarDataClient
             {
                 IsFetchingSmartMaintenance = true;
                 GetSmartMaintenanceStatusColor = "#FFB81C"; // yellow — in progress
-                GetSmartMaintenanceStatusMessage = "Requesting...";
-                SmartMaintenanceJson = "Fetching smart maintenance tyre diagnosis...";
+                GetSmartMaintenanceStatusMessage = Loc.T("St_Requesting");
+                SmartMaintenanceJson = Loc.T("SM_Fetching");
 
                 var json = await _restService!.GetSmartMaintenanceTyreDiagnosisAsync(Vin, token.access_token, _restApiEndpoint);
 
@@ -609,45 +715,45 @@ namespace BmwCarDataClient
                 
                 if (httpEx.StatusCode == System.Net.HttpStatusCode.BadRequest)
                 {
-                    GetSmartMaintenanceStatusMessage = "400 - Bad Request";
-                    SmartMaintenanceJson = "Bad request. Please check API specification";
+                    GetSmartMaintenanceStatusMessage = Loc.T("Http_400");
+                    SmartMaintenanceJson = httpEx.Message;
                 }
                 else if (httpEx.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                 {
-                    GetSmartMaintenanceStatusMessage = "401 - Unauthorized";
-                    SmartMaintenanceJson = "Authentication Failed";
+                    GetSmartMaintenanceStatusMessage = Loc.T("Http_401");
+                    SmartMaintenanceJson = httpEx.Message;
                 }
                 else if (httpEx.StatusCode == System.Net.HttpStatusCode.Forbidden)
                 {
-                    GetSmartMaintenanceStatusMessage = "403 - Forbidden";
-                    SmartMaintenanceJson = "Access to resource is forbidden";
+                    GetSmartMaintenanceStatusMessage = Loc.T("Http_403");
+                    SmartMaintenanceJson = httpEx.Message;
                 }
                 else if (httpEx.StatusCode == System.Net.HttpStatusCode.NotFound)
                 {
-                    GetSmartMaintenanceStatusMessage = "404 - Not Found";
-                    SmartMaintenanceJson = "Not found";
+                    GetSmartMaintenanceStatusMessage = Loc.T("Http_404");
+                    SmartMaintenanceJson = httpEx.Message;
                 }
                 else if (httpEx.StatusCode == System.Net.HttpStatusCode.InternalServerError)
                 {
-                    GetSmartMaintenanceStatusMessage = "500 - Internal Server Error";
-                    SmartMaintenanceJson = "A permanent server error occurred. Report this error if it occurs";
+                    GetSmartMaintenanceStatusMessage = Loc.T("Http_500");
+                    SmartMaintenanceJson = httpEx.Message;
                 }
                 else if (httpEx.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable)
                 {
-                    GetSmartMaintenanceStatusMessage = "503 - Service Unavailable";
-                    SmartMaintenanceJson = "A temporary server error occurred. Retry again later or report this error if it persists.";
+                    GetSmartMaintenanceStatusMessage = Loc.T("Http_503");
+                    SmartMaintenanceJson = httpEx.Message;
                 }
                 else
                 {
-                    GetSmartMaintenanceStatusMessage = $"{(int?)httpEx.StatusCode} - Error";
-                    SmartMaintenanceJson = $"Error: {httpEx.Message}";
+                    GetSmartMaintenanceStatusMessage = Loc.T("Http_Other", (int?)httpEx.StatusCode);
+                    SmartMaintenanceJson = Loc.T("St_ErrorDetail", httpEx.Message);
                 }
             }
             catch (Exception ex)
             {
                 GetSmartMaintenanceStatusColor = "#FF4444";
-                GetSmartMaintenanceStatusMessage = "Error";
-                SmartMaintenanceJson = $"Error: {ex.Message}";
+                GetSmartMaintenanceStatusMessage = Loc.T("St_Error");
+                SmartMaintenanceJson = Loc.T("St_ErrorDetail", ex.Message);
             }
             finally
             {
@@ -669,18 +775,18 @@ namespace BmwCarDataClient
         [RelayCommand]
         private async Task LoadBasicVehicleDataAsync()
         {
-            var token = _oauthService!.LoadCachedToken();
+            var token = await _oauthService!.GetValidTokenAsync(ClientId, _authEndpoint);
             if (token == null || string.IsNullOrEmpty(token.access_token))
             {
                 BasicDataStatusColor = "#FF4444";
-                BasicDataStatusMessage = "Errore: Token non disponibile. Effettua il login.";
+                BasicDataStatusMessage = Loc.T("Msg_NoToken");
                 return;
             }
 
             try
             {
                 BasicDataStatusColor = "#FFB81C"; // Yellow
-                BasicDataStatusMessage = "Scaricamento dati statici in corso...";
+                BasicDataStatusMessage = Loc.T("Basic_Fetching");
                 string rawJson = await _restService!.GetBasicVehicleDataAsync(Vin, token.access_token, _restApiEndpoint);
                 
                 using var doc = JsonDocument.Parse(rawJson);
@@ -704,7 +810,7 @@ namespace BmwCarDataClient
                     });
                 }
                 BasicDataStatusColor = "#00AA00"; // Green
-                BasicDataStatusMessage = "200 A specific list of telematic key and values was returned.";
+                BasicDataStatusMessage = Loc.T("Basic_Ok");
             }
             catch (HttpRequestException httpEx)
             {
@@ -712,38 +818,38 @@ namespace BmwCarDataClient
                 
                 if (httpEx.StatusCode == System.Net.HttpStatusCode.BadRequest)
                 {
-                    BasicDataStatusMessage = "400 - Bad Request";
+                    BasicDataStatusMessage = httpEx.Message;
                 }
                 else if (httpEx.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                 {
-                    BasicDataStatusMessage = "401 - Unauthorized";
+                    BasicDataStatusMessage = httpEx.Message;
                 }
                 else if (httpEx.StatusCode == System.Net.HttpStatusCode.Forbidden)
                 {
-                    BasicDataStatusMessage = "403 - Forbidden";
+                    BasicDataStatusMessage = httpEx.Message;
                 }
                 else if (httpEx.StatusCode == System.Net.HttpStatusCode.NotFound)
                 {
-                    BasicDataStatusMessage = "404 - Not Found";
+                    BasicDataStatusMessage = httpEx.Message;
                 }
                 else if (httpEx.StatusCode == System.Net.HttpStatusCode.InternalServerError)
                 {
-                    BasicDataStatusMessage = "500 - Internal Server Error";
+                    BasicDataStatusMessage = httpEx.Message;
                 }
                 else if (httpEx.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable)
                 {
-                    BasicDataStatusMessage = "503 - Service Unavailable";
+                    BasicDataStatusMessage = httpEx.Message;
                 }
                 else
                 {
-                    BasicDataStatusMessage = $"{(int?)httpEx.StatusCode} - Error: {httpEx.Message}";
+                    BasicDataStatusMessage = Loc.T("Http_Other", (int?)httpEx.StatusCode) + ": " + httpEx.Message;
                 }
                 BasicVehicleDataList.Clear();
             }
             catch (Exception ex)
             {
                 BasicDataStatusColor = "#FF4444";
-                BasicDataStatusMessage = $"Errore: {ex.Message}";
+                BasicDataStatusMessage = Loc.T("St_ErrorDetail", ex.Message);
                 BasicVehicleDataList.Clear();
             }
         }
@@ -751,22 +857,22 @@ namespace BmwCarDataClient
         [RelayCommand]
         private async Task LoadInitialStateAndStreamAsync()
         {
-            var token = _oauthService!.LoadCachedToken();
+            var token = await _oauthService!.GetValidTokenAsync(ClientId, _authEndpoint);
             if (token == null || string.IsNullOrEmpty(token.access_token))
             {
-                LiveStreamJson = "Errore: Nessun token valido trovato. Effettua prima il login nello Step 3.";
+                LiveStreamJson = Loc.T("Msg_NoToken");
                 return;
             }
 
             if (string.IsNullOrEmpty(Vin))
             {
-                LiveStreamJson = "Errore: Inserisci un VIN valido per procedere.";
+                LiveStreamJson = Loc.T("Msg_NoVin");
                 return;
             }
 
             try
             {
-                LiveStreamStatusMessage = "🟡 Connessione al broker in corso...";
+                LiveStreamStatusMessage = Loc.T("Live_Connecting");
                 
                 // 2. HANDOFF TO CONTINUOUS STREAMING (MQTT)
                 var connectionResult = await StartMqttStreamingAsync(token);
@@ -776,25 +882,23 @@ namespace BmwCarDataClient
                 
                 if (!connectionResult.IsSuccess)
                 {
-                    LiveStreamJson = "Connessione fallita. Controlla il messaggio di stato sopra per i dettagli forniti dal server BMW.";
+                    LiveStreamJson = Loc.T("Live_ConnectFailed");
                 }
             }
             catch (Exception ex) when (ex.Message.Contains("403") || ex.Message.Contains("Forbidden"))
             {
                 Log.Warning("Streaming negato (403): il veicolo è in sleep mode.");
-                LiveStreamStatusMessage = "🔴 Accesso negato o errore di rete.";
-                LiveStreamJson = "⚠️ ACCESSO NEGATO (Veicolo in Sleep Mode)\n\n" +
-                                 "Per proteggere la batteria della tua BMW, lo streaming continuo viene bloccato dai server quando l'auto è spenta da troppo tempo.\n\n" +
-                                 "👉 AZIONE RICHIESTA: Accendi il quadro strumenti o avvia il motore della tua auto, attendi 5 secondi e clicca di nuovo su 'Avvia Streaming'.";
-                MqttStatusText = "REST Error (403)";
+                LiveStreamStatusMessage = Loc.T("Live_AccessDenied");
+                LiveStreamJson = Loc.T("Live_SleepMode");
+                MqttStatusText = Loc.T("Mqtt_RestError") + " (403)";
                 MqttStatusColor = "#FF4444"; // Red
             }
             catch (Exception ex)
             {
                 Log.Error(ex, "Errore generico durante l'avvio dello streaming.");
-                LiveStreamStatusMessage = "🔴 Errore imprevisto durante lo streaming.";
-                LiveStreamJson = $"Dettagli: {ex.Message}";
-                MqttStatusText = "REST Error";
+                LiveStreamStatusMessage = Loc.T("Live_Unexpected");
+                LiveStreamJson = Loc.T("Live_Details", ex.Message);
+                MqttStatusText = Loc.T("Mqtt_RestError");
                 MqttStatusColor = "#FF4444"; // Red
             }
         }
@@ -803,7 +907,7 @@ namespace BmwCarDataClient
         {
             try
             {
-                MqttStatusText = "Connecting to MQTT...";
+                MqttStatusText = Loc.T("Mqtt_Connecting");
                 MqttStatusColor = "#FFB81C";
 
                 _mqttCts?.Cancel();
@@ -838,13 +942,13 @@ namespace BmwCarDataClient
             }
             catch (OperationCanceledException)
             {
-                MqttStatusText = "Disconnected";
+                MqttStatusText = Loc.T("Mqtt_Disconnected");
                 MqttStatusColor = "#FF4444";
-                return (false, "🔴 Operazione annullata o disconnessa.");
+                return (false, Loc.T("Live_Cancelled"));
             }
             catch (Exception ex)
             {
-                MqttStatusText = $"Error: {ex.Message}";
+                MqttStatusText = Loc.T("St_ErrorDetail", ex.Message);
                 MqttStatusColor = "#FF4444";
                 return (false, $"🔴 Errore: {ex.Message}");
             }
@@ -856,17 +960,17 @@ namespace BmwCarDataClient
             if (!string.IsNullOrEmpty(UserCode))
             {
                 System.Windows.Clipboard.SetText(UserCode);
-                PollingStatusMessage = "User code copied to clipboard!";
+                PollingStatusMessage = Loc.T("Acc_CodeCopied");
             }
         }
 
         [RelayCommand]
         private async Task DeployContainersAsync()
         {
-            var token = _oauthService!.LoadCachedToken();
+            var token = await _oauthService!.GetValidTokenAsync(ClientId, _authEndpoint);
             if (token == null || string.IsNullOrEmpty(token.access_token))
             {
-                ContainerDeploymentStatus = "Error: No valid token available. Complete Step 3 first.";
+                ContainerDeploymentStatus = Loc.T("Msg_NoToken");
                 return;
             }
 
@@ -891,19 +995,19 @@ namespace BmwCarDataClient
 
                 if (!found)
                 {
-                    ContainerDeploymentStatus = "Error: docs/StreamingData.csv not found in output directory or parent directories.";
+                    ContainerDeploymentStatus = Loc.T("Dep_CsvNotFound");
                     return;
                 }
             }
 
-            ContainerDeploymentStatus = $"Reading CSV file: {System.IO.Path.GetFileName(filePath)}...";
+            ContainerDeploymentStatus = Loc.T("Dep_ReadingCsv", System.IO.Path.GetFileName(filePath));
 
             try
             {
                 var lines = await System.IO.File.ReadAllLinesAsync(filePath);
                 if (lines.Length == 0)
                 {
-                    ContainerDeploymentStatus = "Error: The selected CSV file is empty.";
+                    ContainerDeploymentStatus = Loc.T("Dep_CsvEmpty");
                     return;
                 }
 
@@ -912,7 +1016,7 @@ namespace BmwCarDataClient
                 int keyIndex = Array.FindIndex(headerParts, part => part.Trim().Equals("Technischer Bezeichner", StringComparison.OrdinalIgnoreCase));
                 if (keyIndex == -1)
                 {
-                    ContainerDeploymentStatus = "Error: Column 'Technischer Bezeichner' not found in CSV header.";
+                    ContainerDeploymentStatus = Loc.T("Dep_CsvNoColumn");
                     return;
                 }
 
@@ -938,57 +1042,83 @@ namespace BmwCarDataClient
 
                 if (keys.Count == 0)
                 {
-                    ContainerDeploymentStatus = "Error: No valid keys found in CSV.";
+                    ContainerDeploymentStatus = Loc.T("Dep_CsvNoKeys");
                     return;
                 }
 
-                // 2. Dynamic Container Dictionary Mapping
-                var containerDictionary = new Dictionary<string, BmwContainer>();
-
-                foreach (var key in keys)
-                {
-                    // Extract the category (e.g., "vehicle.cabin.seat.heating" -> "cabin")
-                    var nodes = key.Split('.');
-                    if (nodes.Length < 2) continue; // Skip malformed keys
-
-                    string rawCategory = nodes[1];
-                    string displayName = char.ToUpper(rawCategory[0]) + rawCategory.Substring(1) + " Domain"; // E.g., "Cabin Domain"
-
-                    // Initialize the container if it doesn't exist
-                    if (!containerDictionary.ContainsKey(rawCategory))
+                // 2. Split the keys into the app's 3 containers (see ContainerPlan)
+                var containers = ContainerPlan.All
+                    .Select(g => new BmwContainer
                     {
-                        containerDictionary[rawCategory] = new BmwContainer
-                        {
-                            Name = displayName,
-                            Purpose = $"Subscription container for {rawCategory} telemetry data.",
-                            TechnicalDescriptors = new List<string>()
-                        };
-                    }
+                        Name = g.Name,
+                        Purpose = g.Purpose,
+                        TechnicalDescriptors = keys.Where(k => ContainerPlan.GroupFor(k) == g).Distinct().ToList()
+                    })
+                    .ToList();
 
-                    // Add the key to the corresponding category container
-                    containerDictionary[rawCategory].TechnicalDescriptors.Add(key);
+                ContainerDeploymentStatus = Loc.T("Dep_Parsed", keys.Count, containers.Count, string.Join(", ", containers.Select(c => $"{c.Name} ({c.TechnicalDescriptors.Count})")));
+
+                ContainerDeploymentStatus += "\n" + Loc.T("Dep_Provisioning");
+
+                // 0. Read the ACTIVE containers first (1 call): never re-create existing
+                //    ones and never exceed the BMW limit of 10 (CU-124).
+                const int MaxContainers = 10;
+                // name -> purpose of the ACTIVE containers
+                var existingNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                try
+                {
+                    var listJson = await _restService!.GetContainersAsync(token.access_token, _restApiEndpoint);
+                    using var listDoc = JsonDocument.Parse(listJson);
+                    if (listDoc.RootElement.TryGetProperty("containers", out var list))
+                    {
+                        foreach (var c in list.EnumerateArray())
+                        {
+                            if (c.TryGetProperty("state", out var st) && st.GetString() == "ACTIVE" &&
+                                c.TryGetProperty("name", out var nm) && nm.GetString() is string n)
+                                existingNames[n] = c.TryGetProperty("purpose", out var pp) ? pp.GetString() ?? "" : "";
+                        }
+                    }
+                    ContainerDeploymentStatus += "\n" + Loc.T("Dep_ActiveCount", existingNames.Count, MaxContainers);
+
+                    // Containers this app no longer uses: they only take up room (nothing is deleted automatically)
+                    var planned = new HashSet<string>(containers.Select(c => c.Name), StringComparer.OrdinalIgnoreCase);
+                    foreach (var name in existingNames.Keys.Where(n => !planned.Contains(n)))
+                        ContainerDeploymentStatus += "\n" + Loc.T("Dep_Unused", name);
+                }
+                catch (HttpRequestException ex)
+                {
+                    ContainerDeploymentStatus += "\n\n" + Loc.T("Dep_CannotRead", ex.Message);
+                    return;
                 }
 
-                // Convert dictionary values back to the list expected by the rest of the code
-                var containers = containerDictionary.Values.ToList();
-
-                ContainerDeploymentStatus = $"Parsed {keys.Count} valid keys. Grouped into {containers.Count} dynamic domain containers.";
-
-                ContainerDeploymentStatus = $"Generated {containers.Count} subscription containers. Provisioning on BMW API...";
-
+                int activeCount = existingNames.Count;
                 int successCount = 0;
                 int failCount = 0;
 
                 foreach (var container in containers)
                 {
+                    if (existingNames.TryGetValue(container.Name, out var existingPurpose))
+                    {
+                        if (string.Equals(existingPurpose, container.Purpose, StringComparison.OrdinalIgnoreCase))
+                            ContainerDeploymentStatus += "\n\n" + Loc.T("Dep_Skip", container.Name);
+                        else
+                            ContainerDeploymentStatus += "\n\n" + Loc.T("Dep_Outdated", container.Name);
+                        continue;
+                    }
+                    if (activeCount >= MaxContainers)
+                    {
+                        ContainerDeploymentStatus += "\n\n" + Loc.T("Dep_LimitReached", MaxContainers, container.Name);
+                        break;
+                    }
+
                     // 1. MUST CHECK FOR EMPTY DESCRIPTORS TO PREVENT CU-401 API ERROR
                     if (container.TechnicalDescriptors == null || container.TechnicalDescriptors.Count == 0)
                     {
-                        ContainerDeploymentStatus += $"\n\n[SKIP] Container '{container.Name}' ignorato: nessuna chiave presente nel CSV per questa categoria.";
+                        ContainerDeploymentStatus += "\n\n" + Loc.T("Dep_SkipEmpty", container.Name);
                         continue; // Skip the API call completely
                     }
 
-                    ContainerDeploymentStatus += $"\n\n[DEPLOYING] Container '{container.Name}' with {container.TechnicalDescriptors.Count} telemetry keys...";
+                    ContainerDeploymentStatus += "\n\n" + Loc.T("Dep_Deploying", container.Name, container.TechnicalDescriptors.Count);
 
                     var payload = new
                     {
@@ -1001,126 +1131,121 @@ namespace BmwCarDataClient
                     try
                     {
                         var resultJson = await _restService!.CreateContainerAsync(token.access_token, _restApiEndpoint, jsonPayload);
-                        ContainerDeploymentStatus += $"\n✓ Success: Provisioned container '{container.Name}'. Response: {resultJson}";
+                        ContainerDeploymentStatus += "\n" + Loc.T("Dep_Success", container.Name, resultJson);
                         successCount++;
+                        activeCount++;
                     }
                     catch (HttpRequestException httpEx)
                     {
-                        ContainerDeploymentStatus += $"\n✗ Failed. Status: {httpEx.StatusCode}. Details: {httpEx.Message}";
+                        ContainerDeploymentStatus += "\n" + Loc.T("Dep_Failed", $"{(int?)httpEx.StatusCode} {httpEx.StatusCode}", httpEx.Message);
                         failCount++;
+
+                        // Errors that every following request would repeat: stop instead of wasting API calls
+                        if (httpEx.Message.Contains("CU-429"))
+                        {
+                            ContainerDeploymentStatus += "\n\n" + Loc.T("Dep_RateLimit");
+                            break;
+                        }
+                        if (httpEx.Message.Contains("CU-124"))
+                        {
+                            ContainerDeploymentStatus += "\n\n" + Loc.T("Dep_MaxContainers", MaxContainers);
+                            break;
+                        }
                     }
                     catch (Exception ex)
                     {
-                        ContainerDeploymentStatus += $"\n✗ Error: {ex.Message}";
+                        ContainerDeploymentStatus += "\n✗ " + Loc.T("St_ErrorDetail", ex.Message);
                         failCount++;
                     }
                 }
 
                 ContainerDeploymentStatus += $"\n\n==================================================";
-                ContainerDeploymentStatus += $"\nDeployment finished: {successCount} succeeded, {failCount} failed.";
+                ContainerDeploymentStatus += "\n" + Loc.T("Dep_Finished", successCount, failCount);
                 ContainerDeploymentStatus += $"\n==================================================";
             }
             catch (Exception ex)
             {
-                ContainerDeploymentStatus = $"Deployment aborted due to read/parse error: {ex.Message}";
+                ContainerDeploymentStatus = Loc.T("Dep_Aborted", ex.Message);
             }
         }
 
         [RelayCommand]
         private async Task DeleteAllContainersAsync()
         {
-            var token = _oauthService!.LoadCachedToken();
+            var token = await _oauthService!.GetValidTokenAsync(ClientId, _authEndpoint);
             if (token == null || string.IsNullOrEmpty(token.access_token)) return;
 
-            DeleteContainersStatus = "Fetching containers to delete...";
+            DeleteContainersStatus = Loc.T("Del_Fetching");
             try
             {
-                // 1. Get current containers
+                // 1. Get current containers (fresh list: 1 call)
                 var json = await _restService!.GetContainersAsync(token.access_token, _restApiEndpoint);
-                
-                // Very basic parsing to find "name":"ContainerName"
-                var names = new System.Collections.Generic.List<string>();
-                var matches = System.Text.RegularExpressions.Regex.Matches(json, "\"name\"\\s*:\\s*\"([^\"]+)\"");
-                foreach (System.Text.RegularExpressions.Match match in matches)
-                {
-                    names.Add(match.Groups[1].Value);
-                }
+                ContainersJson = json;
+                UpdateContainerRows(json);
 
-                if (names.Count == 0)
+                // The API deletes by containerId (13 chars), not by name
+                var targets = ContainerRows.Where(r => r.IsActive && !string.IsNullOrEmpty(r.Id)).ToList();
+                if (targets.Count == 0)
                 {
-                    DeleteContainersStatus = "No containers found to delete.";
+                    DeleteContainersStatus = Loc.T("Del_None");
                     return;
                 }
 
-                DeleteContainersStatus = $"Found {names.Count} containers. Deleting...\n";
-                
-                // 2. Delete them
-                foreach (var name in names)
+                var t = Localization.TranslationSource.Instance;
+                if (!Confirm(t["Containers_DeleteConfirmTitle"], string.Format(t["Containers_DeleteAllConfirm"], targets.Count)))
                 {
-                    bool success = await _restService.DeleteContainerAsync(name, token.access_token, _restApiEndpoint);
-                    DeleteContainersStatus += success ? $"\n✓ Deleted: {name}" : $"\n✗ Failed to delete: {name}";
+                    DeleteContainersStatus = "";
+                    return;
                 }
-                DeleteContainersStatus += "\n\nCleanup complete. You can now Deploy new containers!";
+
+                DeleteContainersStatus = Loc.T("Del_Found", targets.Count) + "\n";
+
+                // 2. Delete them, one by one
+                foreach (var row in targets)
+                {
+                    try
+                    {
+                        await _restService.DeleteContainerAsync(row.Id, token.access_token, _restApiEndpoint);
+                        DeleteContainersStatus += "\n" + Loc.T("Del_Deleted", row.Name, row.Id);
+                        ContainerRows.Remove(row);
+                        var slot = SlotFor(row.Name);
+                        if (slot != null && slot.ContainerId == row.Id) slot.ContainerId = "—";
+                    }
+                    catch (HttpRequestException ex)
+                    {
+                        DeleteContainersStatus += $"\n✗ {row.Name} ({row.Id}): {ex.Message}";
+                        if (ex.Message.Contains("CU-429"))
+                        {
+                            DeleteContainersStatus += "\n\n" + Loc.T("Dep_RateLimit");
+                            break;
+                        }
+                    }
+                }
+                OnPropertyChanged(nameof(ContainerCountText));
+                DeleteContainersStatus += "\n\n" + Loc.T("Del_Done");
             }
             catch (Exception ex)
             {
-                DeleteContainersStatus = $"Error during deletion: {ex.Message}";
+                DeleteContainersStatus = Loc.T("Del_Error", ex.Message);
             }
         }
 
-        [ObservableProperty] private TelematicsContainerItem c1 = new() { Name = "Cabin", ContainerId = "Cabin Domain" };
-        [ObservableProperty] private TelematicsContainerItem c2 = new() { Name = "Drivetrain", ContainerId = "Drivetrain Domain" };
-        [ObservableProperty] private TelematicsContainerItem c3 = new() { Name = "Powertrain", ContainerId = "Powertrain Domain" };
-        [ObservableProperty] private TelematicsContainerItem c4 = new() { Name = "Body", ContainerId = "Body Domain" };
-        [ObservableProperty] private TelematicsContainerItem c5 = new() { Name = "Chassis", ContainerId = "Chassis Domain" };
-        [ObservableProperty] private TelematicsContainerItem c6 = new() { Name = "Trip", ContainerId = "Trip Domain" };
-        [ObservableProperty] private TelematicsContainerItem c7 = new() { Name = "Status", ContainerId = "Status Domain" };
-        [ObservableProperty] private TelematicsContainerItem c8 = new() { Name = "Channel", ContainerId = "Channel Domain" };
-        [ObservableProperty] private TelematicsContainerItem c9 = new() { Name = "ElectricalSystem", ContainerId = "Electrical System Domain" };
-        [ObservableProperty] private TelematicsContainerItem c10 = new() { Name = "Vehicle", ContainerId = "Vehicle Domain" };
-
-        [ObservableProperty]
-        private int freeRequestsRemaining = 10;
-
-        [ObservableProperty]
-        private string premiumToken = string.Empty;
-
-        [ObservableProperty]
-        private bool isPremiumUnlocked = false;
-
-        private bool CanMakeRequest()
-        {
-            if (IsPremiumUnlocked) return true;
-            
-            if (FreeRequestsRemaining > 0)
-            {
-                FreeRequestsRemaining--;
-                // TODO: Save FreeRequestsRemaining to local settings/Preferences to persist across restarts
-                return true;
-            }
-            
-            return false;
-        }
-
-        partial void OnPremiumTokenChanged(string value)
-        {
-            // Basic hardcoded validation for MVP (can be improved later)
-            if (value == "SUPER-SECRET-PREMIUM-KEY")
-            {
-                IsPremiumUnlocked = true;
-                Log.Information("Premium Token accepted. Features unlocked.");
-            }
-        }
+        // Dashboard packages: one per container of ContainerPlan (Essentials, Electric, Details)
+        public TelematicsContainerItem Essentials { get; } = new() { Name = "Essentials", Group = ContainerPlan.Essentials, ContainerId = "—" };
+        public TelematicsContainerItem Electric { get; } = new() { Name = "Electric", Group = ContainerPlan.Electric, ContainerId = "—" };
+        public TelematicsContainerItem Details { get; } = new() { Name = "Details", Group = ContainerPlan.Details, ContainerId = "—" };
+        public IReadOnlyList<TelematicsContainerItem> Packages => new[] { Essentials, Electric, Details };
 
         public async Task LoadAllContainerIdsAsync()
         {
-            var token = _oauthService!.LoadCachedToken();
+            var token = await _oauthService!.GetValidTokenAsync(ClientId, _authEndpoint);
             if (token == null || string.IsNullOrEmpty(token.access_token)) return;
 
             try
             {
                 // Una sola chiamata per prendere tutta la lista
                 string containersJson = await _restService!.GetContainersAsync(token.access_token, _restApiEndpoint);
+                UpdateContainerRows(containersJson);   // page-3 list, no extra call
                 
                 using var doc = JsonDocument.Parse(containersJson);
                 if (doc.RootElement.TryGetProperty("containers", out var containersArray))
@@ -1147,58 +1272,169 @@ namespace BmwCarDataClient
 
         private void MapIdToContainerItem(string bmwName, string id)
         {
-            if (bmwName.StartsWith("Cabin", StringComparison.OrdinalIgnoreCase)) C1.ContainerId = id;
-            else if (bmwName.StartsWith("Drivetrain", StringComparison.OrdinalIgnoreCase)) C2.ContainerId = id;
-            else if (bmwName.StartsWith("Powertrain", StringComparison.OrdinalIgnoreCase)) C3.ContainerId = id;
-            else if (bmwName.StartsWith("Body", StringComparison.OrdinalIgnoreCase)) C4.ContainerId = id;
-            else if (bmwName.StartsWith("Chassis", StringComparison.OrdinalIgnoreCase)) C5.ContainerId = id;
-            else if (bmwName.StartsWith("Trip", StringComparison.OrdinalIgnoreCase)) C6.ContainerId = id;
-            else if (bmwName.StartsWith("Status", StringComparison.OrdinalIgnoreCase)) C7.ContainerId = id;
-            else if (bmwName.StartsWith("Channel", StringComparison.OrdinalIgnoreCase)) C8.ContainerId = id;
-            else if (bmwName.StartsWith("ElectricalSystem", StringComparison.OrdinalIgnoreCase)) C9.ContainerId = id;
-            else if (bmwName.StartsWith("Vehicle", StringComparison.OrdinalIgnoreCase)) C10.ContainerId = id;
+            var slot = SlotFor(bmwName);
+            if (slot != null) slot.ContainerId = id;
+        }
+
+        /// <summary>The Dashboard package that uses a container with this name, or null (foreign or old containers).</summary>
+        private TelematicsContainerItem? SlotFor(string bmwName)
+        {
+            var group = ContainerPlan.ByName(bmwName);
+            return group == null ? null : Packages.FirstOrDefault(p => p.Group == group);
+        }
+
+        // ---- Readable container list (page 3) with a Delete button per container ----
+
+        /// <summary>Containers on the BMW account, as last read (no extra API call).</summary>
+        public ObservableCollection<ContainerRow> ContainerRows { get; } = new();
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(ContainersShowList))]
+        private bool containersShowRawJson;
+
+        public bool ContainersShowList => !ContainersShowRawJson;
+        public string ContainerCountText => string.Format(Localization.TranslationSource.Instance["Containers_Count"], ContainerRows.Count(r => r.IsActive));
+        public bool HasDeleteStatus => !string.IsNullOrWhiteSpace(DeleteContainersStatus);
+
+        partial void OnDeleteContainersStatusChanged(string value) => OnPropertyChanged(nameof(HasDeleteStatus));
+
+        /// <summary>Rebuilds the readable list from a /customers/containers response.</summary>
+        private void UpdateContainerRows(string json)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                if (!doc.RootElement.TryGetProperty("containers", out var list)) return;
+
+                ContainerRows.Clear();
+                foreach (var c in list.EnumerateArray())
+                {
+                    string Get(string p) => c.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+                    var name = Get("name");
+                    var slot = SlotFor(name);
+                    ContainerRows.Add(new ContainerRow
+                    {
+                        Id = Get("containerId"),
+                        Name = name,
+                        Purpose = Get("purpose"),
+                        State = Get("state"),
+                        Created = DateTime.TryParse(Get("created"), null, System.Globalization.DateTimeStyles.RoundtripKind, out var dt) ? dt.ToLocalTime().ToString("d") : "",
+                        SlotName = slot?.Name,
+                    });
+                }
+                OnPropertyChanged(nameof(ContainerCountText));
+            }
+            catch (JsonException) { /* not a container list (error text): keep the previous rows */ }
+        }
+
+        /// <summary>Plain-language confirmation for an irreversible action. Returns true on "Yes".</summary>
+        private static bool Confirm(string title, string text) =>
+            MessageBox.Show(text.Replace("\\n", "\n"), title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+
+        [RelayCommand]
+        private async Task DeleteContainerAsync(ContainerRow? row)
+        {
+            if (row == null || row.IsBusy) return;
+            var t = Localization.TranslationSource.Instance;
+
+            var text = string.Format(t["Containers_DeleteConfirm"], row.Name, row.Id);
+            if (row.SlotName != null) text += "\\n\\n" + string.Format(t["Containers_DeleteUsedWarning"], row.SlotName);
+            if (!Confirm(t["Containers_DeleteConfirmTitle"], text)) return;
+
+            var token = await _oauthService!.GetValidTokenAsync(ClientId, _authEndpoint);
+            if (token == null || string.IsNullOrEmpty(token.access_token))
+            {
+                DeleteContainersStatus = "⚠️ " + Loc.T("Msg_NoToken");
+                return;
+            }
+
+            row.IsBusy = true;
+            try
+            {
+                await _restService!.DeleteContainerAsync(row.Id, token.access_token, _restApiEndpoint);
+                DeleteContainersStatus = Loc.T("Del_Deleted", row.Name, row.Id);
+                ContainerRows.Remove(row);
+                OnPropertyChanged(nameof(ContainerCountText));
+
+                // The Dashboard package no longer has a container
+                var slot = SlotFor(row.Name);
+                if (slot != null && slot.ContainerId == row.Id) slot.ContainerId = "—";
+            }
+            catch (HttpRequestException ex)
+            {
+                DeleteContainersStatus = $"✗ {row.Name} ({row.Id}): {ex.Message}";
+            }
+            finally
+            {
+                row.IsBusy = false;
+            }
         }
 
         private async Task ToggleContainerExecutionAsync(TelematicsContainerItem item)
         {
             if (!item.IsActive)
             {
-                item.Data = "Pacchetto disattivato.";
+                item.Data = Loc.T("Pkg_Closed");
                 return;
             }
 
-            if (!CanMakeRequest())
+            // Errors stay visible in the open package panel (no auto-close)
+            if (string.IsNullOrEmpty(item.ContainerId) || item.ContainerId == "—" || item.ContainerId == "NON TROVATO" || item.ContainerId.EndsWith(" Domain"))
             {
-                item.Data = "⚠️ Crediti esauriti. Sblocca la versione Premium.";
-                item.IsActive = false;
+                item.Data = Loc.T("Pkg_NoContainer");
                 return;
             }
 
-            if (string.IsNullOrEmpty(item.ContainerId) || item.ContainerId == "Non caricato" || item.ContainerId == "NON TROVATO" || item.ContainerId.EndsWith(" Domain"))
-            {
-                item.Data = "⚠️ Container ID non disponibile. Prova a ricaricare i dati iniziali.";
-                item.IsActive = false;
-                return;
-            }
-
-            var token = _oauthService!.LoadCachedToken();
-            if (token == null || string.IsNullOrEmpty(token.access_token)) return;
-
+            if (item.IsBusy) return;
+            item.IsBusy = true;
             try
             {
-                item.Data = "Scaricamento dati in corso...";
+                var token = await _oauthService!.GetValidTokenAsync(ClientId, _authEndpoint);
+                if (token == null || string.IsNullOrEmpty(token.access_token))
+                {
+                    item.Data = "⚠️ " + Loc.T("Msg_NoToken");
+                    return;
+                }
+
+                item.Data = Loc.T("Pkg_Downloading");
                 // Usa direttamente l'ID già presente nell'header!
                 item.Data = await _restService!.GetTelematicDataForContainerAsync(Vin, item.ContainerId, token.access_token, _restApiEndpoint);
             }
             catch (Exception ex)
             {
-                item.Data = $"❌ Errore: {ex.Message}";
-                item.IsActive = false;
+                item.Data = "❌ " + Loc.T("St_ErrorDetail", ex.Message);
+            }
+            finally
+            {
+                item.IsBusy = false;
             }
         }
     }
 
 
+
+    /// <summary>One container of the BMW account, as shown in the page-3 list.</summary>
+    public partial class ContainerRow : ObservableObject
+    {
+        public string Id { get; init; } = "";
+        public string Name { get; init; } = "";
+        public string Purpose { get; init; } = "";
+        public string State { get; init; } = "";
+        public string Created { get; init; } = "";
+        /// <summary>Dashboard package using this container (e.g. "Cabin"), or null if unused.</summary>
+        public string? SlotName { get; init; }
+
+        public bool IsActive => State == "ACTIVE";
+        public bool IsUsed => SlotName != null;
+        public bool IsUnused => SlotName == null;
+        public string UsageText => IsUsed
+            ? string.Format(Localization.TranslationSource.Instance["Containers_UsedBy"], SlotName)
+            : Localization.TranslationSource.Instance["Containers_Unused"];
+        public string DetailsText => $"ID: {Id}   ·   {State}   ·   {Created}";
+
+        [ObservableProperty]
+        private bool isBusy;
+    }
 
     public class VehicleProperty
     {
@@ -1208,6 +1444,22 @@ namespace BmwCarDataClient
 
     public partial class TelematicsContainerItem : ObservableObject
     {
+        /// <summary>The container this package reads (see ContainerPlan).</summary>
+        public ContainerGroup? Group { get; init; }
+        public string Title => Localization.TranslationSource.Instance[$"Package_{Name}_Title"];
+        public string Description => Localization.TranslationSource.Instance[$"Package_{Name}_Desc"];
+
+        public TelematicsContainerItem()
+        {
+            // Packages live as long as the app: re-translate title/description on language switch
+            Localization.TranslationSource.Instance.PropertyChanged += (_, _) =>
+            {
+                OnPropertyChanged(nameof(Title));
+                OnPropertyChanged(nameof(Description));
+                OnPropertyChanged(nameof(FetchText));
+            };
+        }
+
         [ObservableProperty] private string name = string.Empty;
         [ObservableProperty] private string containerId = string.Empty;
         [ObservableProperty] private string data = string.Empty;
@@ -1219,5 +1471,62 @@ namespace BmwCarDataClient
         {
             OnActiveChanged?.Invoke(this, value);
         }
+
+        // ---- Readable presentation of Data (see TelematicsFormatter) ----
+
+        /// <summary>Parsed telematic data; null while Data holds a status/error text.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsStructured), nameof(ShowStructured), nameof(ShowPlainText), nameof(VisibleGroups), nameof(SummaryText), nameof(NoValuesVisible), nameof(FetchText), nameof(FetchIcon))]
+        private TelematicsSnapshot? snapshot;
+
+        // ---- One-shot REST request (not streaming): "Download" / "Refresh" button ----
+
+        /// <summary>A request for this package is running.</summary>
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(FetchCommand))]
+        private bool isBusy;
+
+        /// <summary>Downloads (or downloads again) the package data: 1 CarData API call.</summary>
+        [RelayCommand(CanExecute = nameof(CanFetch))]
+        private void Fetch()
+        {
+            if (IsActive) OnActiveChanged?.Invoke(this, true);   // already open: refresh
+            else IsActive = true;                                  // opens and downloads
+        }
+
+        private bool CanFetch() => !IsBusy;
+
+        /// <summary>Hides the package data (no API call).</summary>
+        [RelayCommand]
+        private void Close() => IsActive = false;
+
+        public string FetchText => Localization.TranslationSource.Instance[Snapshot != null ? "Telemetry_Refresh" : "Telemetry_Fetch"];
+        public ModernWpf.Controls.Symbol FetchIcon => Snapshot != null ? ModernWpf.Controls.Symbol.Refresh : ModernWpf.Controls.Symbol.Download;
+
+        /// <summary>Also list the keys for which the vehicle sent no value.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(VisibleGroups), nameof(NoValuesVisible))]
+        private bool showEmpty;
+
+        /// <summary>Show the original JSON instead of the readable view.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(ShowStructured), nameof(ShowPlainText), nameof(NoValuesVisible))]
+        private bool showRawJson;
+
+        partial void OnDataChanged(string value) => Snapshot = TelematicsFormatter.TryParse(value);
+
+        public bool IsStructured => Snapshot != null;
+        public bool ShowStructured => IsStructured && !ShowRawJson;
+        public bool ShowPlainText => !IsStructured || ShowRawJson;
+        public bool NoValuesVisible => ShowStructured && Snapshot!.FilledCount == 0 && !ShowEmpty;
+
+        public string SummaryText => Snapshot == null ? string.Empty
+            : string.Format(Localization.TranslationSource.Instance["Telemetry_Summary"], Snapshot.FilledCount, Snapshot.EmptyCount);
+
+        public List<TelematicsGroup> VisibleGroups => Snapshot == null ? new()
+            : Snapshot.Groups
+                .Select(g => new TelematicsGroup { Title = g.Title, Icon = g.Icon, Entries = g.Entries.Where(e => ShowEmpty || e.HasValue).ToList() })
+                .Where(g => g.Entries.Count > 0)
+                .ToList();
     }
 }

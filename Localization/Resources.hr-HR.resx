@@ -45,13 +45,13 @@
     <value>1. BMW Račun &amp; Auth</value>
   </data>
   <data name="Nav_Dashboard" xml:space="preserve">
-    <value>2. Nadzorna Ploča Telemetrije</value>
+    <value>4. Nadzorna Ploča Telemetrije</value>
   </data>
   <data name="Nav_VehicleInfo" xml:space="preserve">
-    <value>3. Podaci o Vozilu</value>
+    <value>2. Podaci o Vozilu</value>
   </data>
   <data name="Nav_Containers" xml:space="preserve">
-    <value>Admin Kontejnera (Postavljanje)</value>
+    <value>3. Admin Kontejnera (Postavljanje)</value>
   </data>
 
   <!-- ==================== ACCOUNT VIEW ==================== -->
@@ -106,7 +106,7 @@
     <value>Pokreni kontinuirani tok podataka (Uživo)</value>
   </data>
   <data name="Dashboard_StreamingInfo" xml:space="preserve">
-    <value>Dohvaća početno stanje i ostaje stalno povezan putem MQTT-a. Prikazuje u stvarnom vremenu svaki događaj vozila (npr. paljenje, kretanje, otvaranje vrata).</value>
+    <value>Podaci UŽIVO: ostaje povezan s BMW-om i u stvarnom vremenu prikazuje svaku vrijednost koju vozilo pošalje (npr. paljenje, kretanje, otvaranje vrata). Važno: vozilo šalje podatke samo dok se koristi (uključen kontakt ili vožnja) ili kada mu se promijeni stanje. Kad je auto ugašen i parkiran, normalno je da ništa ne stiže. Streaming ne troši 50 dnevnih API poziva.</value>
   </data>
   <data name="Dashboard_StartStreaming" xml:space="preserve">
     <value>Učitaj početno stanje &amp; Pokreni streaming uživo</value>
@@ -133,7 +133,7 @@
     <value>Vaši Telematski Paketi (Na zahtjev)</value>
   </data>
   <data name="Dashboard_PackagesInfo" xml:space="preserve">
-    <value>Upitajte specifične funkcije na zahtjev putem REST API-ja. Aktivacija trenutno preuzima podatke paketa i troši vaše kredite.</value>
+    <value>Dohvatite određene funkcije na zahtjev putem REST API-ja. Svako aktiviranje odmah preuzima podatke paketa i troši 1 od 50 dnevnih API poziva.</value>
   </data>
   <data name="Dashboard_SecurityPackage" xml:space="preserve">
     <value>Paket Sigurnost &amp; Vrata</value>
@@ -194,13 +194,13 @@
     <value>2. Postavi nove kontejnere (CSV sinkronizacija)</value>
   </data>
   <data name="Containers_Section2_Info" xml:space="preserve">
-    <value>Postavi kontejnere pretplate na podatke na BMW API čitajući CSV datoteku.</value>
+    <value>Na tvom BMW računu stvara 3 kontejnera koje koristi nadzorna ploča, sa svim ključevima CarData kataloga. Postojeći se preskaču. Ostaje 7 slobodnih mjesta za druge aplikacije (BMW dopušta 10 po računu).</value>
   </data>
   <data name="Containers_Deploy" xml:space="preserve">
-    <value>Kreiraj 10 kontejnera sa zadanim grupiranjima</value>
+    <value>Stvori 3 kontejnera (Osnovno, Električno, Detalji)</value>
   </data>
   <data name="Containers_Section3_Header" xml:space="preserve">
-    <value>3. Smart Maintenance (Dijagnostika guma)</value>
+    <value>Smart Maintenance (Dijagnostika guma)</value>
   </data>
   <data name="Containers_GetSmartMaintenance" xml:space="preserve">
     <value>Dohvati Smart Maintenance dijagnostiku</value>
@@ -232,4 +232,454 @@
     <value>Odaberite jezik prikaza.</value>
   </data>
 
+  <data name="ApiQuota_Title" xml:space="preserve">
+    <value>API pozivi danas</value>
+  </data>
+  <data name="ApiQuota_Remaining" xml:space="preserve">
+    <value>Preostalo: {0}</value>
+  </data>
+  <data name="ApiQuota_Tooltip" xml:space="preserve">
+    <value>Ograničenje BMW CarData: 50 REST poziva dnevno. Broje se pozivi ove aplikacije, resetira se u ponoć UTC. MQTT streaming ne troši pozive.</value>
+  </data>
+  <data name="Tour_Next" xml:space="preserve">
+    <value>Dalje</value>
+  </data>
+  <data name="Account_SessionActive" xml:space="preserve">
+    <value>Već prijavljeni: token je valjan</value>
+  </data>
+  <data name="Telemetry_Summary" xml:space="preserve">
+    <value>{0} vrijednosti · {1} ključeva bez podataka</value>
+  </data>
+  <data name="Telemetry_ShowEmpty" xml:space="preserve">
+    <value>Prikaži prazne ključeve</value>
+  </data>
+  <data name="Telemetry_ShowJson" xml:space="preserve">
+    <value>Izvorni JSON</value>
+  </data>
+  <data name="Telemetry_NoValues" xml:space="preserve">
+    <value>Vozilo nije poslalo nijednu vrijednost za ključeve ovog paketa.</value>
+  </data>
+  <data name="Tyres_NoData" xml:space="preserve">
+    <value>Za ovo vozilo nema podataka o gumama.</value>
+  </data>
+  <data name="Telemetry_Fetch" xml:space="preserve">
+    <value>Preuzmi</value>
+  </data>
+  <data name="Telemetry_Refresh" xml:space="preserve">
+    <value>Osvježi</value>
+  </data>
+  <data name="Telemetry_Close" xml:space="preserve">
+    <value>Zatvori</value>
+  </data>
+  <data name="Telemetry_FetchTooltip" xml:space="preserve">
+    <value>Jednokratni zahtjev (REST), nije streaming uživo: prikazuje zadnje stanje koje je BMW spremio i troši 1 od 50 dnevnih API poziva.</value>
+  </data>
+  <data name="Hint_RateLimit" xml:space="preserve">
+    <value>Dosegnuto dnevno ograničenje: BMW dopušta 50 poziva dnevno po računu i danas su svi iskorišteni. To nije greška aplikacije ni vozila. Pokušaj ponovno sutra: brojač se sam resetira. Streaming uživo i dalje radi.</value>
+  </data>
+  <data name="Hint_MaxContainers" xml:space="preserve">
+    <value>Nema više mjesta: BMW dopušta najviše 10 kontejnera po računu, a već ih postoji 10. Za novi prvo treba obrisati jedan. Ako ti postojeći kontejneri dostaju, ne trebaš ništa raditi: nadzorna ploča ih već koristi.</value>
+  </data>
+  <data name="Hint_NoVinPermission" xml:space="preserve">
+    <value>Nema pristupa ovom vozilu: nije povezano s tvojim BMW CarData računom ili ne podržava telematiku. Provjeri na portalu My BMW / CarData je li auto dodijeljen tvom računu.</value>
+  </data>
+  <data name="Hint_UnknownContainer" xml:space="preserve">
+    <value>Ovaj kontejner više ne postoji ili ne pripada tvom računu. Vrati se na korak 3 i klikni "Dohvati aktivne kontejnere" da učitaš ažurni popis.</value>
+  </data>
+  <data name="Hint_LoginAgain" xml:space="preserve">
+    <value>Prijava je istekla ili nije valjana. Vrati se na korak 1, ponovno se prijavi i pokušaj opet.</value>
+  </data>
+  <data name="Hint_ServerProblem" xml:space="preserve">
+    <value>Privremeni problem na BMW poslužiteljima, ne na tvom računalu. Pokušaj ponovno za nekoliko minuta.</value>
+  </data>
+  <data name="Containers_Delete" xml:space="preserve">
+    <value>Obriši</value>
+  </data>
+  <data name="Containers_DeleteConfirmTitle" xml:space="preserve">
+    <value>Obrisati?</value>
+  </data>
+  <data name="Containers_DeleteConfirm" xml:space="preserve">
+    <value>Želiš li obrisati kontejner "{0}" (ID {1})?\n\nBrisanje je trajno: BMW ga ne može vratiti. Možeš ga ponovno stvoriti deployem, ali dobit će novi ID. Troši 1 od 50 dnevnih API poziva.</value>
+  </data>
+  <data name="Containers_DeleteUsedWarning" xml:space="preserve">
+    <value>Pažnja: nadzorna ploča koristi ovaj kontejner za paket "{0}". Nakon brisanja taj paket neće moći preuzimati podatke dok ga ponovno ne stvoriš deployem.</value>
+  </data>
+  <data name="Containers_DeleteAllConfirm" xml:space="preserve">
+    <value>Želiš li obrisati SVE aktivne kontejnere ({0})?\n\nBrisanje je trajno. Nadzorna ploča neće moći preuzimati podatke dok ponovno ne stvoriš kontejnere deployem. Troši {0} od 50 dnevnih API poziva.</value>
+  </data>
+  <data name="Containers_UsedBy" xml:space="preserve">
+    <value>Koristi ga nadzorna ploča: paket {0}</value>
+  </data>
+  <data name="Containers_Unused" xml:space="preserve">
+    <value>Ova aplikacija ga ne koristi: možeš ga obrisati da oslobodiš mjesto</value>
+  </data>
+  <data name="Containers_Count" xml:space="preserve">
+    <value>{0} / 10 aktivnih kontejnera</value>
+  </data>
+  <data name="Package_Essentials_Title" xml:space="preserve">
+    <value>Osnovno</value>
+  </data>
+  <data name="Package_Essentials_Desc" xml:space="preserve">
+    <value>Korisno za svaki BMW: servis i rokovi, kilometraža, gorivo i domet, vrata i zaključavanje, gume, položaj, kodovi grešaka.</value>
+  </data>
+  <data name="Package_Electric_Title" xml:space="preserve">
+    <value>Električno</value>
+  </data>
+  <data name="Package_Electric_Desc" xml:space="preserve">
+    <value>Visokonaponska baterija i punjenje. Samo za plug-in hibride i električna vozila: kod benzinaca i dizelaša ostaje prazno.</value>
+  </data>
+  <data name="Package_Details_Title" xml:space="preserve">
+    <value>Detalji</value>
+  </data>
+  <data name="Package_Details_Desc" xml:space="preserve">
+    <value>Udobnost i klima, sjedala, infotainment, vožnje i statistike vožnje.</value>
+  </data>
+  <data name="St_Waiting" xml:space="preserve">
+    <value>Čekanje...</value>
+  </data>
+  <data name="St_Requesting" xml:space="preserve">
+    <value>Zahtjev u tijeku...</value>
+  </data>
+  <data name="St_Error" xml:space="preserve">
+    <value>Greška</value>
+  </data>
+  <data name="St_ErrorDetail" xml:space="preserve">
+    <value>Greška: {0}</value>
+  </data>
+  <data name="St_Failed" xml:space="preserve">
+    <value>Neuspješno</value>
+  </data>
+  <data name="Http_400" xml:space="preserve">
+    <value>400 - Neispravan zahtjev</value>
+  </data>
+  <data name="Http_401" xml:space="preserve">
+    <value>401 - Neovlašteno</value>
+  </data>
+  <data name="Http_403" xml:space="preserve">
+    <value>403 - Pristup odbijen</value>
+  </data>
+  <data name="Http_404" xml:space="preserve">
+    <value>404 - Nije pronađeno</value>
+  </data>
+  <data name="Http_500" xml:space="preserve">
+    <value>500 - Interna greška poslužitelja</value>
+  </data>
+  <data name="Http_503" xml:space="preserve">
+    <value>503 - Usluga nije dostupna</value>
+  </data>
+  <data name="Http_Other" xml:space="preserve">
+    <value>{0} - Greška</value>
+  </data>
+  <data name="Rest_400" xml:space="preserve">
+    <value>400 Neispravan zahtjev: provjeri API specifikaciju</value>
+  </data>
+  <data name="Rest_401" xml:space="preserve">
+    <value>401 Autentifikacija nije uspjela</value>
+  </data>
+  <data name="Rest_403" xml:space="preserve">
+    <value>403 Pristup resursu je odbijen</value>
+  </data>
+  <data name="Rest_404" xml:space="preserve">
+    <value>404 Nije pronađeno</value>
+  </data>
+  <data name="Rest_500" xml:space="preserve">
+    <value>500 Trajna greška BMW poslužitelja: prijavi je ako se ponovi</value>
+  </data>
+  <data name="Rest_503" xml:space="preserve">
+    <value>503 Privremena greška BMW poslužitelja: pokušaj ponovno kasnije</value>
+  </data>
+  <data name="Rest_Detail" xml:space="preserve">
+    <value>Detalj: {0} (ID: {1})</value>
+  </data>
+  <data name="Msg_NoToken" xml:space="preserve">
+    <value>Nema valjanog tokena. Prijavi se u koraku 1.</value>
+  </data>
+  <data name="Msg_NoVin" xml:space="preserve">
+    <value>Nema dostupnog VIN-a. Prijavi se u koraku 1.</value>
+  </data>
+  <data name="Msg_RegionalLinkError" xml:space="preserve">
+    <value>Regionalna poveznica ima neispravan format.</value>
+  </data>
+  <data name="Acc_AuthorizeAt" xml:space="preserve">
+    <value>Autoriziraj na: {0} (kod: {1})</value>
+  </data>
+  <data name="Acc_RequestingCodes" xml:space="preserve">
+    <value>Traženje autorizacijskih kodova...</value>
+  </data>
+  <data name="Acc_CodesGenerated" xml:space="preserve">
+    <value>Kodovi su generirani! Autoriziraj na BMW portalu, zatim zatraži token u koraku 3.</value>
+  </data>
+  <data name="Acc_CodesFailed" xml:space="preserve">
+    <value>Nije moguće dohvatiti kodove. Provjeri Client ID i pokušaj ponovno.</value>
+  </data>
+  <data name="Acc_Server500" xml:space="preserve">
+    <value>500 - Interna greška na BMW poslužitelju. Pokušaj ponovno kasnije.</value>
+  </data>
+  <data name="Acc_NoDeviceCode" xml:space="preserve">
+    <value>Nema koda uređaja. Najprije dovrši korak 1.</value>
+  </data>
+  <data name="Acc_RequestingToken" xml:space="preserve">
+    <value>Traženje pristupnog tokena...</value>
+  </data>
+  <data name="Acc_TokenSuccess" xml:space="preserve">
+    <value>Prijava uspješna: token primljen.</value>
+  </data>
+  <data name="Acc_DeviceAuthorized" xml:space="preserve">
+    <value>✓ Uređaj autoriziran!</value>
+  </data>
+  <data name="Acc_TokenOk200" xml:space="preserve">
+    <value>Token primljen (HTTP 200)</value>
+  </data>
+  <data name="Acc_Pending" xml:space="preserve">
+    <value>Autorizacija još nije dovršena: autoriziraj u pregledniku i pokušaj ponovno.</value>
+  </data>
+  <data name="Acc_PendingShort" xml:space="preserve">
+    <value>Autorizacija na čekanju</value>
+  </data>
+  <data name="Acc_Err400" xml:space="preserve">
+    <value>Neispravan zahtjev ili prečesti upiti.</value>
+  </data>
+  <data name="Acc_Err401" xml:space="preserve">
+    <value>Neispravan klijent ili istekao kod (ili račun čeka aktivaciju).</value>
+  </data>
+  <data name="Acc_Err403" xml:space="preserve">
+    <value>Autorizacija nije dovršena ili je pristup odbijen.</value>
+  </data>
+  <data name="Acc_CodeCopied" xml:space="preserve">
+    <value>Kod je kopiran u međuspremnik!</value>
+  </data>
+  <data name="Veh_Fetching" xml:space="preserve">
+    <value>Dohvaćanje podataka o vozilu...</value>
+  </data>
+  <data name="Veh_Fetched" xml:space="preserve">
+    <value>✓ Podaci o vozilu dohvaćeni i spremljeni!</value>
+  </data>
+  <data name="Veh_FetchFailed" xml:space="preserve">
+    <value>Nije moguće dohvatiti podatke o vozilu.</value>
+  </data>
+  <data name="Vehicle_FetchButton" xml:space="preserve">
+    <value>Preuzmi podatke o vozilu</value>
+  </data>
+  <data name="Account_PortalTemplateTooltip" xml:space="preserve">
+    <value>Koristi {0} na mjestu gdje aplikacija treba umetnuti korisnički kod</value>
+  </data>
+  <data name="Cont_Fetching" xml:space="preserve">
+    <value>Dohvaćanje kontejnera...</value>
+  </data>
+  <data name="SM_Fetching" xml:space="preserve">
+    <value>Dohvaćanje dijagnostike guma...</value>
+  </data>
+  <data name="Basic_Fetching" xml:space="preserve">
+    <value>Preuzimanje statičkih podataka...</value>
+  </data>
+  <data name="Basic_Ok" xml:space="preserve">
+    <value>200 - Podaci primljeni.</value>
+  </data>
+  <data name="Live_Connecting" xml:space="preserve">
+    <value>🟡 Povezivanje s brokerom...</value>
+  </data>
+  <data name="Live_ConnectFailed" xml:space="preserve">
+    <value>Povezivanje nije uspjelo. Pogledaj poruku o stanju iznad za detalje BMW poslužitelja.</value>
+  </data>
+  <data name="Live_AccessDenied" xml:space="preserve">
+    <value>🔴 Pristup odbijen ili mrežna greška.</value>
+  </data>
+  <data name="Live_SleepMode" xml:space="preserve">
+    <value>⚠️ PRISTUP ODBIJEN (vozilo u stanju mirovanja)\n\nKako bi zaštitili akumulator, BMW poslužitelji blokiraju streaming kad je auto dugo ugašen.\n\n👉 Uključi kontakt ili upali motor, pričekaj 5 sekundi i ponovno pokreni streaming.</value>
+  </data>
+  <data name="Live_Unexpected" xml:space="preserve">
+    <value>🔴 Neočekivana greška tijekom streaminga.</value>
+  </data>
+  <data name="Live_Details" xml:space="preserve">
+    <value>Detalji: {0}</value>
+  </data>
+  <data name="Live_Cancelled" xml:space="preserve">
+    <value>🔴 Otkazano ili prekinuto.</value>
+  </data>
+  <data name="Mqtt_RestError" xml:space="preserve">
+    <value>REST greška</value>
+  </data>
+  <data name="Mqtt_Connecting" xml:space="preserve">
+    <value>Povezivanje s MQTT-om...</value>
+  </data>
+  <data name="Mqtt_Disconnected" xml:space="preserve">
+    <value>Nije povezano</value>
+  </data>
+  <data name="Mqtt_Connected" xml:space="preserve">
+    <value>🟢 Povezano s BMW streamom uživo.</value>
+  </data>
+  <data name="Mqtt_Err401" xml:space="preserve">
+    <value>🔴 Greška 401: neispravan Client ID ili token.</value>
+  </data>
+  <data name="Mqtt_Err403" xml:space="preserve">
+    <value>🔴 Greška 403: nema ovlasti za stream ovog vozila.</value>
+  </data>
+  <data name="Mqtt_Unavailable" xml:space="preserve">
+    <value>🔴 BMW MQTT poslužitelj privremeno nedostupan.</value>
+  </data>
+  <data name="Mqtt_Refused" xml:space="preserve">
+    <value>🔴 BMW poslužitelj je odbio vezu ({0})</value>
+  </data>
+  <data name="Mqtt_NetworkError" xml:space="preserve">
+    <value>❌ Mrežna greška ili greška konfiguracije: {0}</value>
+  </data>
+  <data name="Dep_Ready" xml:space="preserve">
+    <value>Spremno za stvaranje kontejnera.</value>
+  </data>
+  <data name="Dep_CsvNotFound" xml:space="preserve">
+    <value>Greška: docs/StreamingData.csv nije pronađen.</value>
+  </data>
+  <data name="Dep_ReadingCsv" xml:space="preserve">
+    <value>Čitanje CSV datoteke: {0}...</value>
+  </data>
+  <data name="Dep_CsvEmpty" xml:space="preserve">
+    <value>Greška: CSV datoteka je prazna.</value>
+  </data>
+  <data name="Dep_CsvNoColumn" xml:space="preserve">
+    <value>Greška: stupac 'Technischer Bezeichner' nije pronađen u CSV-u.</value>
+  </data>
+  <data name="Dep_CsvNoKeys" xml:space="preserve">
+    <value>Greška: nema valjanih ključeva u CSV-u.</value>
+  </data>
+  <data name="Dep_Parsed" xml:space="preserve">
+    <value>{0} valjanih ključeva, podijeljeno u {1} kontejnera: {2}.</value>
+  </data>
+  <data name="Dep_Provisioning" xml:space="preserve">
+    <value>Stvaranje na BMW poslužitelju...</value>
+  </data>
+  <data name="Dep_ActiveCount" xml:space="preserve">
+    <value>Aktivni kontejneri kod BMW-a: {0} / {1}.</value>
+  </data>
+  <data name="Dep_Unused" xml:space="preserve">
+    <value>[NEKORIŠTEN] '{0}' ova aplikacija ne koristi (sada koristi 3): možeš ga obrisati da oslobodiš mjesto.</value>
+  </data>
+  <data name="Dep_CannotRead" xml:space="preserve">
+    <value>[STOP] Nije moguće pročitati postojeće kontejnere: ništa nije stvoreno.\n{0}</value>
+  </data>
+  <data name="Dep_Skip" xml:space="preserve">
+    <value>[PRESKOČENO] '{0}' već postoji.</value>
+  </data>
+  <data name="Dep_Outdated" xml:space="preserve">
+    <value>[ZASTARJELO] '{0}' postoji s ključevima starije verzije. I dalje radi; obriši ga i ponovno stvori za aktualne ključeve.</value>
+  </data>
+  <data name="Dep_LimitReached" xml:space="preserve">
+    <value>[STOP] Dosegnuto BMW ograničenje od {0} kontejnera: '{1}' i sljedeći nisu stvoreni. Obriši kontejner da oslobodiš mjesto.</value>
+  </data>
+  <data name="Dep_SkipEmpty" xml:space="preserve">
+    <value>[PRESKOČENO] '{0}': nema ključeva u CSV-u za ovu grupu.</value>
+  </data>
+  <data name="Dep_Deploying" xml:space="preserve">
+    <value>[STVARANJE] '{0}' s {1} ključeva...</value>
+  </data>
+  <data name="Dep_Success" xml:space="preserve">
+    <value>✓ Stvoren '{0}'. Odgovor: {1}</value>
+  </data>
+  <data name="Dep_Failed" xml:space="preserve">
+    <value>✗ Neuspješno. Status: {0}. Detalji: {1}</value>
+  </data>
+  <data name="Dep_RateLimit" xml:space="preserve">
+    <value>[STOP] Dosegnuto dnevno ograničenje BMW API-ja (CU-429). Pokušaj ponovno sutra.</value>
+  </data>
+  <data name="Dep_MaxContainers" xml:space="preserve">
+    <value>[STOP] Dosegnuto BMW ograničenje od {0} kontejnera (CU-124). Obriši kontejner da oslobodiš mjesto.</value>
+  </data>
+  <data name="Dep_Finished" xml:space="preserve">
+    <value>Gotovo: {0} stvoreno, {1} neuspješno.</value>
+  </data>
+  <data name="Dep_Aborted" xml:space="preserve">
+    <value>Stvaranje prekinuto zbog greške čitanja: {0}</value>
+  </data>
+  <data name="Del_Fetching" xml:space="preserve">
+    <value>Dohvaćanje kontejnera za brisanje...</value>
+  </data>
+  <data name="Del_None" xml:space="preserve">
+    <value>Nema kontejnera za brisanje.</value>
+  </data>
+  <data name="Del_Found" xml:space="preserve">
+    <value>Pronađeno kontejnera: {0}. Brisanje...</value>
+  </data>
+  <data name="Del_Deleted" xml:space="preserve">
+    <value>✓ Obrisano: {0} ({1})</value>
+  </data>
+  <data name="Del_Done" xml:space="preserve">
+    <value>Čišćenje dovršeno. Sada možeš stvoriti nove kontejnere.</value>
+  </data>
+  <data name="Del_Error" xml:space="preserve">
+    <value>Greška tijekom brisanja: {0}</value>
+  </data>
+  <data name="Pkg_Closed" xml:space="preserve">
+    <value>Paket zatvoren.</value>
+  </data>
+  <data name="Pkg_NoContainer" xml:space="preserve">
+    <value>⚠️ Kontejner nije dostupan. Stvori ga u koraku 3 ili ponovno učitaj popis kontejnera.</value>
+  </data>
+  <data name="Pkg_Downloading" xml:space="preserve">
+    <value>Preuzimanje podataka...</value>
+  </data>
+  <data name="Telemetry_General" xml:space="preserve">
+    <value>Općenito</value>
+  </data>
+  <data name="Setup_Title" xml:space="preserve">
+    <value>Prvo postavljanje - BMW CarData</value>
+  </data>
+  <data name="Setup_Welcome" xml:space="preserve">
+    <value>Dobro došli!</value>
+  </data>
+  <data name="Setup_Intro" xml:space="preserve">
+    <value>Pri prvom pokretanju aplikacija treba tvoj BMW CarData Client ID i VIN tvog auta. Ostaju samo na ovom računalu (appsettings.json pored aplikacije).</value>
+  </data>
+  <data name="Setup_BasicData" xml:space="preserve">
+    <value>Potrebni podaci</value>
+  </data>
+  <data name="Setup_ClientIdPlaceholder" xml:space="preserve">
+    <value>Ovdje zalijepi svoj Client ID</value>
+  </data>
+  <data name="Setup_ClientIdHelp" xml:space="preserve">
+    <value>Gdje ga pronaći: na BMW ConnectedDrive korisničkom portalu (osobno područje na BMW stranici tvoje zemlje), odjeljak BMW CarData: gumb "Create CarData Client". Zatim se pretplati na "CarData API" i "CarData Streaming".</value>
+  </data>
+  <data name="Setup_Vin" xml:space="preserve">
+    <value>VIN (broj šasije)</value>
+  </data>
+  <data name="Setup_VinPlaceholder" xml:space="preserve">
+    <value>17 znakova, npr. WBA…</value>
+  </data>
+  <data name="Setup_MqttHeader" xml:space="preserve">
+    <value>MQTT streaming (neobavezno)</value>
+  </data>
+  <data name="Setup_UsernameHint" xml:space="preserve">
+    <value>Neobavezno: GCID s CarData portala</value>
+  </data>
+  <data name="Setup_TopicHint" xml:space="preserve">
+    <value>Neobavezno</value>
+  </data>
+  <data name="Setup_ApiHeader" xml:space="preserve">
+    <value>API postavke</value>
+  </data>
+  <data name="Setup_ApiNote" xml:space="preserve">
+    <value>Obično ih nije potrebno mijenjati.</value>
+  </data>
+  <data name="Setup_Exit" xml:space="preserve">
+    <value>Izlaz</value>
+  </data>
+  <data name="Setup_Save" xml:space="preserve">
+    <value>Spremi i nastavi</value>
+  </data>
+  <data name="Setup_ExitConfirmTitle" xml:space="preserve">
+    <value>Izaći?</value>
+  </data>
+  <data name="Setup_ExitConfirm" xml:space="preserve">
+    <value>Bez ovih podataka aplikacija se ne može pokrenuti. Želiš li stvarno izaći?</value>
+  </data>
+  <data name="Setup_RequiredTitle" xml:space="preserve">
+    <value>Nedostaju podaci</value>
+  </data>
+  <data name="Setup_Required" xml:space="preserve">
+    <value>Client ID i VIN su obavezni.</value>
+  </data>
+  <data name="Setup_SaveError" xml:space="preserve">
+    <value>Greška pri spremanju: {0}</value>
+  </data>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>Postavke</value>
+  </data>
 </root>

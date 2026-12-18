@@ -30,8 +30,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Personal settings (Client ID, VIN): used when debugging, never part of a published package.
+         On a fresh install the first-run window creates it from appsettings.template.json. -->
     <None Update="appsettings.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+    </None>
+    <None Update="appsettings.template.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="docs\StreamingData.csv">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

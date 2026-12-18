@@ -45,13 +45,13 @@
     <value>1. BMW 账户和认证</value>
   </data>
   <data name="Nav_Dashboard" xml:space="preserve">
-    <value>2. 遥测仪表板</value>
+    <value>4. 遥测仪表板</value>
   </data>
   <data name="Nav_VehicleInfo" xml:space="preserve">
-    <value>3. 车辆数据</value>
+    <value>2. 车辆数据</value>
   </data>
   <data name="Nav_Containers" xml:space="preserve">
-    <value>容器管理（设置）</value>
+    <value>3. 容器管理（设置）</value>
   </data>
 
   <!-- ==================== ACCOUNT VIEW ==================== -->
@@ -106,7 +106,7 @@
     <value>启动持续数据流（实时）</value>
   </data>
   <data name="Dashboard_StreamingInfo" xml:space="preserve">
-    <value>获取初始状态并通过 MQTT 保持持续连接。实时显示车辆的每个事件（例如点火、移动、开门）。</value>
+    <value>实时数据：保持与 BMW 的连接，实时显示车辆发送的每个值（例如点火、行驶、开门）。重要：车辆仅在使用时（点火开启或行驶中）或状态变化时才发送数据。车辆熄火停放时没有数据是正常的。流式传输不占用每日 50 次 API 调用。</value>
   </data>
   <data name="Dashboard_StartStreaming" xml:space="preserve">
     <value>加载初始状态并启动实时流</value>
@@ -133,7 +133,7 @@
     <value>您的遥测套餐（按需）</value>
   </data>
   <data name="Dashboard_PackagesInfo" xml:space="preserve">
-    <value>通过 REST API 按需查询特定功能。激活后立即下载套餐数据并消耗您的额度。</value>
+    <value>通过 REST API 按需查询特定功能。每次激活会立即下载数据包，并占用每日 50 次 API 调用中的 1 次。</value>
   </data>
   <data name="Dashboard_SecurityPackage" xml:space="preserve">
     <value>安全和车门套餐</value>
@@ -194,13 +194,13 @@
     <value>2. 部署新容器（CSV 同步）</value>
   </data>
   <data name="Containers_Section2_Info" xml:space="preserve">
-    <value>通过读取 CSV 文件在 BMW API 上部署数据订阅容器。</value>
+    <value>在你的 BMW 账户中创建仪表板使用的 3 个容器，包含 CarData 目录中的所有键。已存在的容器会被跳过。保留 7 个空位给其他应用（BMW 每个账户允许 10 个）。</value>
   </data>
   <data name="Containers_Deploy" xml:space="preserve">
-    <value>使用默认分组创建 10 个容器</value>
+    <value>创建 3 个容器（基本、电动、详情）</value>
   </data>
   <data name="Containers_Section3_Header" xml:space="preserve">
-    <value>3. 智能维护（轮胎诊断）</value>
+    <value>智能维护（轮胎诊断）</value>
   </data>
   <data name="Containers_GetSmartMaintenance" xml:space="preserve">
     <value>获取智能维护诊断</value>
@@ -232,4 +232,454 @@
     <value>选择显示语言。</value>
   </data>
 
+  <data name="ApiQuota_Title" xml:space="preserve">
+    <value>今日 API 调用</value>
+  </data>
+  <data name="ApiQuota_Remaining" xml:space="preserve">
+    <value>剩余 {0} 次</value>
+  </data>
+  <data name="ApiQuota_Tooltip" xml:space="preserve">
+    <value>BMW CarData 限制：每天 50 次 REST 调用。仅统计本应用的调用，UTC 午夜重置。MQTT 流不消耗调用次数。</value>
+  </data>
+  <data name="Tour_Next" xml:space="preserve">
+    <value>下一步</value>
+  </data>
+  <data name="Account_SessionActive" xml:space="preserve">
+    <value>已登录：令牌有效</value>
+  </data>
+  <data name="Telemetry_Summary" xml:space="preserve">
+    <value>{0} 个值 · {1} 个键无数据</value>
+  </data>
+  <data name="Telemetry_ShowEmpty" xml:space="preserve">
+    <value>显示空键</value>
+  </data>
+  <data name="Telemetry_ShowJson" xml:space="preserve">
+    <value>原始 JSON</value>
+  </data>
+  <data name="Telemetry_NoValues" xml:space="preserve">
+    <value>车辆未发送此数据包中任何键的值。</value>
+  </data>
+  <data name="Tyres_NoData" xml:space="preserve">
+    <value>此车辆没有可用的轮胎数据。</value>
+  </data>
+  <data name="Telemetry_Fetch" xml:space="preserve">
+    <value>下载</value>
+  </data>
+  <data name="Telemetry_Refresh" xml:space="preserve">
+    <value>刷新</value>
+  </data>
+  <data name="Telemetry_Close" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="Telemetry_FetchTooltip" xml:space="preserve">
+    <value>单次请求（REST），不是实时流：显示 BMW 保存的最新状态，并占用每日 50 次 API 调用中的 1 次。</value>
+  </data>
+  <data name="Hint_RateLimit" xml:space="preserve">
+    <value>已达到每日上限：BMW 每个账户每天允许 50 次调用，今天已全部用完。这不是应用或车辆的错误。请明天再试：计数器会自动重置。实时流在此期间仍可使用。</value>
+  </data>
+  <data name="Hint_MaxContainers" xml:space="preserve">
+    <value>空间已满：BMW 每个账户最多允许 10 个容器，现已有 10 个。要创建新容器，需先删除一个。如果现有容器已够用，则无需任何操作：仪表板已在使用它们。</value>
+  </data>
+  <data name="Hint_NoVinPermission" xml:space="preserve">
+    <value>无法访问此车辆：该车辆未关联到您的 BMW CarData 账户，或不支持远程信息服务。请在 My BMW / CarData 门户中确认车辆已关联到您的账户。</value>
+  </data>
+  <data name="Hint_UnknownContainer" xml:space="preserve">
+    <value>该容器已不存在或不属于您的账户。请返回第 3 步，点击“获取活动容器”以重新加载列表。</value>
+  </data>
+  <data name="Hint_LoginAgain" xml:space="preserve">
+    <value>登录已过期或无效。请返回第 1 步重新登录，然后再试一次。</value>
+  </data>
+  <data name="Hint_ServerProblem" xml:space="preserve">
+    <value>BMW 服务器出现临时问题，与您的电脑无关。请几分钟后再试。</value>
+  </data>
+  <data name="Containers_Delete" xml:space="preserve">
+    <value>删除</value>
+  </data>
+  <data name="Containers_DeleteConfirmTitle" xml:space="preserve">
+    <value>删除？</value>
+  </data>
+  <data name="Containers_DeleteConfirm" xml:space="preserve">
+    <value>要删除容器“{0}”（ID {1}）吗？\n\n删除是永久性的：BMW 无法恢复。你可以通过部署重新创建，但它会获得新的 ID。占用每日 50 次 API 调用中的 1 次。</value>
+  </data>
+  <data name="Containers_DeleteUsedWarning" xml:space="preserve">
+    <value>注意：仪表板将此容器用于“{0}”数据包。删除后，在你通过部署重新创建之前，该数据包无法下载数据。</value>
+  </data>
+  <data name="Containers_DeleteAllConfirm" xml:space="preserve">
+    <value>要删除全部 {0} 个活动容器吗？\n\n删除是永久性的。在你通过部署重新创建容器之前，仪表板无法下载数据。占用每日 50 次 API 调用中的 {0} 次。</value>
+  </data>
+  <data name="Containers_UsedBy" xml:space="preserve">
+    <value>仪表板正在使用：{0} 数据包</value>
+  </data>
+  <data name="Containers_Unused" xml:space="preserve">
+    <value>此应用未使用：可以删除以腾出空间</value>
+  </data>
+  <data name="Containers_Count" xml:space="preserve">
+    <value>{0} / 10 个活动容器</value>
+  </data>
+  <data name="Package_Essentials_Title" xml:space="preserve">
+    <value>基本</value>
+  </data>
+  <data name="Package_Essentials_Desc" xml:space="preserve">
+    <value>适用于所有 BMW：保养与到期日、里程、燃油与续航、车门与锁止、轮胎、位置、故障码。</value>
+  </data>
+  <data name="Package_Electric_Title" xml:space="preserve">
+    <value>电动</value>
+  </data>
+  <data name="Package_Electric_Desc" xml:space="preserve">
+    <value>高压电池与充电。仅适用于插电混动和纯电车型：汽油或柴油车为空。</value>
+  </data>
+  <data name="Package_Details_Title" xml:space="preserve">
+    <value>详情</value>
+  </data>
+  <data name="Package_Details_Desc" xml:space="preserve">
+    <value>舒适与空调、座椅、信息娱乐、行程与驾驶统计。</value>
+  </data>
+  <data name="St_Waiting" xml:space="preserve">
+    <value>等待中...</value>
+  </data>
+  <data name="St_Requesting" xml:space="preserve">
+    <value>正在请求...</value>
+  </data>
+  <data name="St_Error" xml:space="preserve">
+    <value>错误</value>
+  </data>
+  <data name="St_ErrorDetail" xml:space="preserve">
+    <value>错误：{0}</value>
+  </data>
+  <data name="St_Failed" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="Http_400" xml:space="preserve">
+    <value>400 - 请求无效</value>
+  </data>
+  <data name="Http_401" xml:space="preserve">
+    <value>401 - 未授权</value>
+  </data>
+  <data name="Http_403" xml:space="preserve">
+    <value>403 - 拒绝访问</value>
+  </data>
+  <data name="Http_404" xml:space="preserve">
+    <value>404 - 未找到</value>
+  </data>
+  <data name="Http_500" xml:space="preserve">
+    <value>500 - 服务器内部错误</value>
+  </data>
+  <data name="Http_503" xml:space="preserve">
+    <value>503 - 服务不可用</value>
+  </data>
+  <data name="Http_Other" xml:space="preserve">
+    <value>{0} - 错误</value>
+  </data>
+  <data name="Rest_400" xml:space="preserve">
+    <value>400 请求无效：请检查 API 规范</value>
+  </data>
+  <data name="Rest_401" xml:space="preserve">
+    <value>401 身份验证失败</value>
+  </data>
+  <data name="Rest_403" xml:space="preserve">
+    <value>403 禁止访问该资源</value>
+  </data>
+  <data name="Rest_404" xml:space="preserve">
+    <value>404 未找到</value>
+  </data>
+  <data name="Rest_500" xml:space="preserve">
+    <value>500 BMW 服务器出现永久性错误：如再次出现请报告</value>
+  </data>
+  <data name="Rest_503" xml:space="preserve">
+    <value>503 BMW 服务器临时错误：请稍后再试</value>
+  </data>
+  <data name="Rest_Detail" xml:space="preserve">
+    <value>详情：{0}（ID：{1}）</value>
+  </data>
+  <data name="Msg_NoToken" xml:space="preserve">
+    <value>没有有效的令牌。请在第 1 步登录。</value>
+  </data>
+  <data name="Msg_NoVin" xml:space="preserve">
+    <value>没有可用的车架号。请在第 1 步登录。</value>
+  </data>
+  <data name="Msg_RegionalLinkError" xml:space="preserve">
+    <value>区域链接格式无效。</value>
+  </data>
+  <data name="Acc_AuthorizeAt" xml:space="preserve">
+    <value>请在此授权：{0}（代码：{1}）</value>
+  </data>
+  <data name="Acc_RequestingCodes" xml:space="preserve">
+    <value>正在请求授权代码...</value>
+  </data>
+  <data name="Acc_CodesGenerated" xml:space="preserve">
+    <value>代码已生成！请在 BMW 门户中授权，然后在第 3 步请求令牌。</value>
+  </data>
+  <data name="Acc_CodesFailed" xml:space="preserve">
+    <value>无法获取代码。请检查 Client ID 后重试。</value>
+  </data>
+  <data name="Acc_Server500" xml:space="preserve">
+    <value>500 - BMW 服务器内部错误。请稍后再试。</value>
+  </data>
+  <data name="Acc_NoDeviceCode" xml:space="preserve">
+    <value>没有设备代码。请先完成第 1 步。</value>
+  </data>
+  <data name="Acc_RequestingToken" xml:space="preserve">
+    <value>正在请求访问令牌...</value>
+  </data>
+  <data name="Acc_TokenSuccess" xml:space="preserve">
+    <value>登录成功：已获取令牌。</value>
+  </data>
+  <data name="Acc_DeviceAuthorized" xml:space="preserve">
+    <value>✓ 设备已授权！</value>
+  </data>
+  <data name="Acc_TokenOk200" xml:space="preserve">
+    <value>已获取令牌（HTTP 200）</value>
+  </data>
+  <data name="Acc_Pending" xml:space="preserve">
+    <value>授权尚未完成：请在浏览器中授权后重试。</value>
+  </data>
+  <data name="Acc_PendingShort" xml:space="preserve">
+    <value>等待授权</value>
+  </data>
+  <data name="Acc_Err400" xml:space="preserve">
+    <value>请求无效或轮询过于频繁。</value>
+  </data>
+  <data name="Acc_Err401" xml:space="preserve">
+    <value>客户端无效或代码已过期（或账户等待激活）。</value>
+  </data>
+  <data name="Acc_Err403" xml:space="preserve">
+    <value>授权未完成或访问被拒绝。</value>
+  </data>
+  <data name="Acc_CodeCopied" xml:space="preserve">
+    <value>代码已复制到剪贴板！</value>
+  </data>
+  <data name="Veh_Fetching" xml:space="preserve">
+    <value>正在获取车辆数据...</value>
+  </data>
+  <data name="Veh_Fetched" xml:space="preserve">
+    <value>✓ 车辆数据已获取并保存！</value>
+  </data>
+  <data name="Veh_FetchFailed" xml:space="preserve">
+    <value>无法获取车辆数据。</value>
+  </data>
+  <data name="Vehicle_FetchButton" xml:space="preserve">
+    <value>下载车辆数据</value>
+  </data>
+  <data name="Account_PortalTemplateTooltip" xml:space="preserve">
+    <value>在应用需要插入用户代码的位置使用 {0}</value>
+  </data>
+  <data name="Cont_Fetching" xml:space="preserve">
+    <value>正在获取容器...</value>
+  </data>
+  <data name="SM_Fetching" xml:space="preserve">
+    <value>正在获取轮胎诊断...</value>
+  </data>
+  <data name="Basic_Fetching" xml:space="preserve">
+    <value>正在下载静态数据...</value>
+  </data>
+  <data name="Basic_Ok" xml:space="preserve">
+    <value>200 - 已收到数据。</value>
+  </data>
+  <data name="Live_Connecting" xml:space="preserve">
+    <value>🟡 正在连接代理服务器...</value>
+  </data>
+  <data name="Live_ConnectFailed" xml:space="preserve">
+    <value>连接失败。请查看上方状态消息中 BMW 服务器提供的详情。</value>
+  </data>
+  <data name="Live_AccessDenied" xml:space="preserve">
+    <value>🔴 访问被拒绝或网络错误。</value>
+  </data>
+  <data name="Live_SleepMode" xml:space="preserve">
+    <value>⚠️ 访问被拒绝（车辆处于休眠模式）\n\n为保护电池，车辆熄火较长时间后 BMW 服务器会阻止流式传输。\n\n👉 请打开点火开关或启动发动机，等待 5 秒后重新开始流式传输。</value>
+  </data>
+  <data name="Live_Unexpected" xml:space="preserve">
+    <value>🔴 流式传输时发生意外错误。</value>
+  </data>
+  <data name="Live_Details" xml:space="preserve">
+    <value>详情：{0}</value>
+  </data>
+  <data name="Live_Cancelled" xml:space="preserve">
+    <value>🔴 已取消或已断开。</value>
+  </data>
+  <data name="Mqtt_RestError" xml:space="preserve">
+    <value>REST 错误</value>
+  </data>
+  <data name="Mqtt_Connecting" xml:space="preserve">
+    <value>正在连接 MQTT...</value>
+  </data>
+  <data name="Mqtt_Disconnected" xml:space="preserve">
+    <value>未连接</value>
+  </data>
+  <data name="Mqtt_Connected" xml:space="preserve">
+    <value>🟢 已连接到 BMW 实时流。</value>
+  </data>
+  <data name="Mqtt_Err401" xml:space="preserve">
+    <value>🔴 错误 401：Client ID 或令牌无效。</value>
+  </data>
+  <data name="Mqtt_Err403" xml:space="preserve">
+    <value>🔴 错误 403：无权访问此车辆的数据流。</value>
+  </data>
+  <data name="Mqtt_Unavailable" xml:space="preserve">
+    <value>🔴 BMW MQTT 服务器暂时无法访问。</value>
+  </data>
+  <data name="Mqtt_Refused" xml:space="preserve">
+    <value>🔴 BMW 服务器拒绝连接（{0}）</value>
+  </data>
+  <data name="Mqtt_NetworkError" xml:space="preserve">
+    <value>❌ 网络或配置错误：{0}</value>
+  </data>
+  <data name="Dep_Ready" xml:space="preserve">
+    <value>准备创建容器。</value>
+  </data>
+  <data name="Dep_CsvNotFound" xml:space="preserve">
+    <value>错误：未找到 docs/StreamingData.csv。</value>
+  </data>
+  <data name="Dep_ReadingCsv" xml:space="preserve">
+    <value>正在读取 CSV 文件：{0}...</value>
+  </data>
+  <data name="Dep_CsvEmpty" xml:space="preserve">
+    <value>错误：CSV 文件为空。</value>
+  </data>
+  <data name="Dep_CsvNoColumn" xml:space="preserve">
+    <value>错误：CSV 中未找到“Technischer Bezeichner”列。</value>
+  </data>
+  <data name="Dep_CsvNoKeys" xml:space="preserve">
+    <value>错误：CSV 中没有有效的键。</value>
+  </data>
+  <data name="Dep_Parsed" xml:space="preserve">
+    <value>{0} 个有效键，分为 {1} 个容器：{2}。</value>
+  </data>
+  <data name="Dep_Provisioning" xml:space="preserve">
+    <value>正在 BMW 服务器上创建...</value>
+  </data>
+  <data name="Dep_ActiveCount" xml:space="preserve">
+    <value>BMW 上的活动容器：{0} / {1}。</value>
+  </data>
+  <data name="Dep_Unused" xml:space="preserve">
+    <value>[未使用] 此应用不使用“{0}”（现在只用 3 个）：可以删除以腾出空间。</value>
+  </data>
+  <data name="Dep_CannotRead" xml:space="preserve">
+    <value>[停止] 无法读取现有容器：未创建任何内容。\n{0}</value>
+  </data>
+  <data name="Dep_Skip" xml:space="preserve">
+    <value>[跳过]“{0}”已存在。</value>
+  </data>
+  <data name="Dep_Outdated" xml:space="preserve">
+    <value>[过时]“{0}”使用旧版本的键。仍可使用；删除后重新创建即可获得当前的键。</value>
+  </data>
+  <data name="Dep_LimitReached" xml:space="preserve">
+    <value>[停止] 已达到 BMW {0} 个容器的上限：“{1}”及之后的容器未创建。请删除一个容器以腾出空间。</value>
+  </data>
+  <data name="Dep_SkipEmpty" xml:space="preserve">
+    <value>[跳过]“{0}”：CSV 中没有此组的键。</value>
+  </data>
+  <data name="Dep_Deploying" xml:space="preserve">
+    <value>[创建中]“{0}”，含 {1} 个键...</value>
+  </data>
+  <data name="Dep_Success" xml:space="preserve">
+    <value>✓ 已创建“{0}”。响应：{1}</value>
+  </data>
+  <data name="Dep_Failed" xml:space="preserve">
+    <value>✗ 失败。状态：{0}。详情：{1}</value>
+  </data>
+  <data name="Dep_RateLimit" xml:space="preserve">
+    <value>[停止] 已达到 BMW API 每日上限（CU-429）。请明天再试。</value>
+  </data>
+  <data name="Dep_MaxContainers" xml:space="preserve">
+    <value>[停止] 已达到 BMW {0} 个容器的上限（CU-124）。请删除一个容器以腾出空间。</value>
+  </data>
+  <data name="Dep_Finished" xml:space="preserve">
+    <value>完成：已创建 {0} 个，失败 {1} 个。</value>
+  </data>
+  <data name="Dep_Aborted" xml:space="preserve">
+    <value>因读取错误而中止创建：{0}</value>
+  </data>
+  <data name="Del_Fetching" xml:space="preserve">
+    <value>正在获取要删除的容器...</value>
+  </data>
+  <data name="Del_None" xml:space="preserve">
+    <value>没有可删除的容器。</value>
+  </data>
+  <data name="Del_Found" xml:space="preserve">
+    <value>找到 {0} 个容器。正在删除...</value>
+  </data>
+  <data name="Del_Deleted" xml:space="preserve">
+    <value>✓ 已删除：{0}（{1}）</value>
+  </data>
+  <data name="Del_Done" xml:space="preserve">
+    <value>清理完成。现在可以创建新容器。</value>
+  </data>
+  <data name="Del_Error" xml:space="preserve">
+    <value>删除时出错：{0}</value>
+  </data>
+  <data name="Pkg_Closed" xml:space="preserve">
+    <value>数据包已关闭。</value>
+  </data>
+  <data name="Pkg_NoContainer" xml:space="preserve">
+    <value>⚠️ 容器不可用。请在第 3 步创建，或重新加载容器列表。</value>
+  </data>
+  <data name="Pkg_Downloading" xml:space="preserve">
+    <value>正在下载数据...</value>
+  </data>
+  <data name="Telemetry_General" xml:space="preserve">
+    <value>常规</value>
+  </data>
+  <data name="Setup_Title" xml:space="preserve">
+    <value>首次设置 - BMW CarData</value>
+  </data>
+  <data name="Setup_Welcome" xml:space="preserve">
+    <value>欢迎！</value>
+  </data>
+  <data name="Setup_Intro" xml:space="preserve">
+    <value>首次启动时，应用需要你的 BMW CarData Client ID 和车辆的车架号。它们只保存在这台电脑上（应用旁边的 appsettings.json）。</value>
+  </data>
+  <data name="Setup_BasicData" xml:space="preserve">
+    <value>必填数据</value>
+  </data>
+  <data name="Setup_ClientIdPlaceholder" xml:space="preserve">
+    <value>在此粘贴你的 Client ID</value>
+  </data>
+  <data name="Setup_ClientIdHelp" xml:space="preserve">
+    <value>获取位置：BMW ConnectedDrive 客户门户（你所在国家 BMW 网站的个人区域）中的 BMW CarData 部分：点击“Create CarData Client”按钮。然后订阅“CarData API”和“CarData Streaming”。</value>
+  </data>
+  <data name="Setup_Vin" xml:space="preserve">
+    <value>车架号（VIN）</value>
+  </data>
+  <data name="Setup_VinPlaceholder" xml:space="preserve">
+    <value>17 个字符，例如 WBA…</value>
+  </data>
+  <data name="Setup_MqttHeader" xml:space="preserve">
+    <value>MQTT 流式传输（可选）</value>
+  </data>
+  <data name="Setup_UsernameHint" xml:space="preserve">
+    <value>可选：CarData 门户中的 GCID</value>
+  </data>
+  <data name="Setup_TopicHint" xml:space="preserve">
+    <value>可选</value>
+  </data>
+  <data name="Setup_ApiHeader" xml:space="preserve">
+    <value>API 设置</value>
+  </data>
+  <data name="Setup_ApiNote" xml:space="preserve">
+    <value>通常无需更改。</value>
+  </data>
+  <data name="Setup_Exit" xml:space="preserve">
+    <value>退出</value>
+  </data>
+  <data name="Setup_Save" xml:space="preserve">
+    <value>保存并继续</value>
+  </data>
+  <data name="Setup_ExitConfirmTitle" xml:space="preserve">
+    <value>退出？</value>
+  </data>
+  <data name="Setup_ExitConfirm" xml:space="preserve">
+    <value>没有这些数据应用无法启动。确定要退出吗？</value>
+  </data>
+  <data name="Setup_RequiredTitle" xml:space="preserve">
+    <value>缺少数据</value>
+  </data>
+  <data name="Setup_Required" xml:space="preserve">
+    <value>Client ID 和车架号为必填项。</value>
+  </data>
+  <data name="Setup_SaveError" xml:space="preserve">
+    <value>保存时出错：{0}</value>
+  </data>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>设置</value>
+  </data>
 </root>

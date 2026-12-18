@@ -64,6 +64,8 @@ namespace BmwCarDataClient
                     client.Timeout = TimeSpan.FromSeconds(30);
                     client.DefaultRequestHeaders.Add("User-Agent", "BmwCarDataClient/1.0");
                 })
+                // Counts every CarData REST call against the 50/day BMW limit
+                .AddHttpMessageHandler(() => new ApiCallCountingHandler())
                 .AddTypedClient<BmwRestService>((client, provider) => 
                 {
                     var outputDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", "rest");

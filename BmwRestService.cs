@@ -1,3 +1,4 @@
+using BmwCarDataClient.Localization;
 using System;
 using System.IO;
 using System.Net.Http;
@@ -381,15 +382,18 @@ namespace BmwCarDataClient
 
         /// <summary>
         /// Deletes a specific container from the BMW API.
+        /// The API identifies containers by their 13-character containerId (not by name).
+        /// Throws HttpRequestException with the BMW error details (e.g. CU-105, CU-429) on failure.
         /// </summary>
-        public async Task<bool> DeleteContainerAsync(string containerName, string token, string endpoint)
+        public async Task<bool> DeleteContainerAsync(string containerId, string token, string endpoint)
         {
-            var request = new HttpRequestMessage(HttpMethod.Delete, $"{endpoint.TrimEnd('/')}/customers/containers/{containerName}");
+            var request = new HttpRequestMessage(HttpMethod.Delete, $"{endpoint.TrimEnd('/')}/customers/containers/{Uri.EscapeDataString(containerId)}");
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
             request.Headers.Add("x-version", "v1");
 
             var response = await _httpClient.SendAsync(request);
-            return response.IsSuccessStatusCode;
+            await HandleApiErrorAsync(response);
+            return true;
         }
 
         /// <summary>
@@ -453,12 +457,12 @@ namespace BmwCarDataClient
             // Usa esattamente i testi della documentazione BMW
             string statusCodeDesc = response.StatusCode switch
             {
-                System.Net.HttpStatusCode.BadRequest => "400 Bad request. Please check API specification",
-                System.Net.HttpStatusCode.Unauthorized => "401 Authentication Failed",
-                System.Net.HttpStatusCode.Forbidden => "403 Access to resource is forbidden",
-                System.Net.HttpStatusCode.NotFound => "404 Not found",
-                System.Net.HttpStatusCode.InternalServerError => "500 A permanent server error occurred. Report this error if it occurs",
-                System.Net.HttpStatusCode.ServiceUnavailable => "503 A temporary server error occurred. Retry again later or report this error if it persists.",
+                System.Net.HttpStatusCode.BadRequest => Loc.T("Rest_400"),
+                System.Net.HttpStatusCode.Unauthorized => Loc.T("Rest_401"),
+                System.Net.HttpStatusCode.Forbidden => Loc.T("Rest_403"),
+                System.Net.HttpStatusCode.NotFound => Loc.T("Rest_404"),
+                System.Net.HttpStatusCode.InternalServerError => Loc.T("Rest_500"),
+                System.Net.HttpStatusCode.ServiceUnavailable => Loc.T("Rest_503"),
                 _ => $"{(int)response.StatusCode} {response.ReasonPhrase}"
             };
 
@@ -469,12 +473,12 @@ namespace BmwCarDataClient
                 var apiError = JsonSerializer.Deserialize<BmwApiError>(rawContent);
                 if (apiError != null && !string.IsNullOrEmpty(apiError.exveErrorMsg))
                 {
-                    errorDetails = $"Dettaglio: {apiError.exveErrorMsg} (ID: {apiError.exveErrorId})";
+                    errorDetails = Loc.T("Rest_Detail", apiError.exveErrorMsg, apiError.exveErrorId);
                 }
             }
             catch { /* Mantieni il rawContent in caso di parsing fallito */ }
 
-            throw new HttpRequestException($"{statusCodeDesc}\n{errorDetails}");
+            throw new HttpRequestException($"{statusCodeDesc}\n{errorDetails}", null, response.StatusCode);
         }
 
         /// <summary>
@@ -488,12 +492,12 @@ namespace BmwCarDataClient
             // Usa esattamente i testi della documentazione BMW
             string statusCodeDesc = response.StatusCode switch
             {
-                System.Net.HttpStatusCode.BadRequest => "400 Bad request. Please check API specification",
-                System.Net.HttpStatusCode.Unauthorized => "401 Authentication Failed",
-                System.Net.HttpStatusCode.Forbidden => "403 Access to resource is forbidden",
-                System.Net.HttpStatusCode.NotFound => "404 Not found",
-                System.Net.HttpStatusCode.InternalServerError => "500 A permanent server error occurred. Report this error if it occurs",
-                System.Net.HttpStatusCode.ServiceUnavailable => "503 A temporary server error occurred. Retry again later or report this error if it persists.",
+                System.Net.HttpStatusCode.BadRequest => Loc.T("Rest_400"),
+                System.Net.HttpStatusCode.Unauthorized => Loc.T("Rest_401"),
+                System.Net.HttpStatusCode.Forbidden => Loc.T("Rest_403"),
+                System.Net.HttpStatusCode.NotFound => Loc.T("Rest_404"),
+                System.Net.HttpStatusCode.InternalServerError => Loc.T("Rest_500"),
+                System.Net.HttpStatusCode.ServiceUnavailable => Loc.T("Rest_503"),
                 _ => $"{(int)response.StatusCode} {response.ReasonPhrase}"
             };
 
@@ -504,12 +508,12 @@ namespace BmwCarDataClient
                 var apiError = JsonSerializer.Deserialize<BmwApiError>(alreadyReadContent);
                 if (apiError != null && !string.IsNullOrEmpty(apiError.exveErrorMsg))
                 {
-                    errorDetails = $"Dettaglio: {apiError.exveErrorMsg} (ID: {apiError.exveErrorId})";
+                    errorDetails = Loc.T("Rest_Detail", apiError.exveErrorMsg, apiError.exveErrorId);
                 }
             }
             catch { /* Mantieni il rawContent in caso di parsing fallito */ }
 
-            throw new HttpRequestException($"{statusCodeDesc}\n{errorDetails}");
+            throw new HttpRequestException($"{statusCodeDesc}\n{errorDetails}", null, response.StatusCode);
         }
     }
 
